@@ -1,0 +1,6 @@
+{
+  "name": "Cowball 27",
+  "description": "Native Android 60-120 FPS Game Hub, ZIP Slot Manager, WebView Asset Server & AI Debugger for Cowball 3D",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

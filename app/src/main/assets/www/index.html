@@ -1,0 +1,3245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>COWBALL 27 — Game Hub</title>
+  <style>
+    :root {
+      /* Neutral Material Design 3 Dark Graphite Surfaces */
+      --md-surface: #0F1114;
+      --md-surface-dim: #0A0C0E;
+      --md-surface-container-low: #16191E;
+      --md-surface-container: #1C2026;
+      --md-surface-container-high: #232830;
+      --md-surface-container-highest: #2C323C;
+
+      /* Restrained Cowball Accent (customizable in Settings) */
+      --md-primary: #3DDC84;
+      --md-on-primary: #042915;
+      --md-primary-container: rgba(61, 220, 132, 0.16);
+      --md-on-primary-container: #A6F4C5;
+      --md-primary-glow: rgba(61, 220, 132, 0.14);
+
+      /* Neutral Tonal Containers */
+      --md-secondary-container: #2A303A;
+      --md-on-secondary-container: #E4E9F2;
+
+      --md-error: #FFB4AB;
+      --md-error-container: rgba(186, 26, 26, 0.34);
+      --md-warn: #FFD573;
+      --md-warn-container: rgba(255, 183, 3, 0.14);
+
+      --md-on-surface: #ECEFF4;
+      --md-on-surface-variant: #9BA3B0;
+      --md-outline: rgba(255, 255, 255, 0.16);
+      --md-outline-variant: rgba(255, 255, 255, 0.08);
+
+      --md-shape-xl: 24px;
+      --md-shape-lg: 18px;
+      --md-shape-md: 14px;
+      --md-shape-sm: 10px;
+      --md-shape-full: 9999px;
+
+      --ide-font-size: 12px;
+
+      --safe-l: 0px;
+      --safe-t: 0px;
+      --safe-r: 0px;
+      --safe-b: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--md-surface);
+      color: var(--md-on-surface);
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body.booster-mode {
+      background: rgba(10, 12, 16, 0.62) !important;
+      backdrop-filter: blur(10px);
+    }
+
+    body.booster-mode #pitch-bg,
+    body.booster-mode #m3-app {
+      display: none !important;
+    }
+
+    body.booster-mode #booster-overlay {
+      display: flex !important;
+    }
+
+    /* Subtle Neutral Ambient Backdrop */
+    #pitch-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 14%, var(--md-primary-glow), transparent 40%),
+        radial-gradient(circle at 88% 86%, rgba(120, 150, 210, 0.08), transparent 44%),
+        linear-gradient(160deg, #0D0F12 0%, #111418 55%, #151920 100%);
+    }
+
+    #pitch-bg svg {
+      width: 100%;
+      height: 100%;
+      opacity: 0.12;
+    }
+
+    /* Material 3 Landscape Shell */
+    #m3-app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l));
+      gap: 12px;
+    }
+
+    /* Navigation Rail */
+    .m3-rail {
+      width: 78px;
+      flex-shrink: 0;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-xl);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 6px;
+    }
+
+    .rail-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .rail-brand svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    .rail-brand span {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--md-on-surface-variant);
+    }
+
+    .rail-items {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      overflow-y: auto;
+    }
+
+    .rail-dest {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      color: var(--md-on-surface-variant);
+    }
+
+    .rail-pill {
+      position: relative;
+      overflow: hidden;
+      width: 54px;
+      height: 30px;
+      border-radius: var(--md-shape-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .rail-dest.active .rail-pill {
+      background: var(--md-primary-container);
+      color: var(--md-primary);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .rail-dest.active .rail-label {
+      color: var(--md-on-surface);
+      font-weight: 700;
+    }
+
+    .rail-label {
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    .rail-badge {
+      position: absolute;
+      top: 0;
+      right: 9px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: var(--md-shape-full);
+      background: #BA1A1A;
+      color: #FFDAD6;
+      font-size: 9px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rail-badge.visible {
+      display: flex;
+    }
+
+    .hz-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    /* Main Column */
+    .m3-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top App Bar */
+    .m3-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-lg);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .m3-assist-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--md-shape-sm);
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .gh-chip {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface);
+      font-size: 11px;
+      cursor: pointer;
+      max-width: 240px;
+    }
+
+    .gh-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--md-primary);
+      flex-shrink: 0;
+    }
+
+    .gh-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--md-on-surface-variant);
+    }
+
+    .gh-badge {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: var(--md-shape-full);
+      flex-shrink: 0;
+    }
+
+    /* Pages */
+    .tab-page {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      gap: 12px;
+      animation: fadeSlide 0.18s ease;
+    }
+
+    .tab-page.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .m3-card {
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-xl);
+    }
+
+    .m3-card-elevated {
+      background: linear-gradient(155deg, var(--md-surface-container-high) 0%, var(--md-surface-container) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Hub Grid — scrollable & never clips card buttons */
+    .slots-grid {
+      flex: 1.5;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: minmax(158px, auto);
+      align-content: start;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .slot-card {
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .slot-title-static {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--md-on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slot-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      flex-shrink: 0;
+    }
+
+    .slot-pill.official {
+      background: var(--md-primary-container);
+      color: var(--md-primary);
+    }
+
+    .slot-title-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--md-on-surface);
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 0;
+      flex: 1;
+      padding: 2px 6px;
+      margin-left: -6px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .slot-title-input:focus {
+      background: var(--md-surface-container-highest);
+      border-color: var(--md-primary);
+    }
+
+    .slot-note-input {
+      width: 100%;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface-variant);
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: var(--md-shape-sm);
+      outline: none;
+    }
+
+    .slot-note-input:focus {
+      border-color: var(--md-primary);
+      color: var(--md-on-surface);
+    }
+
+    .slot-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--md-on-surface-variant);
+    }
+
+    .raw-warn {
+      font-size: 10.5px;
+      color: var(--md-warn);
+      background: var(--md-warn-container);
+      border: 1px solid rgba(255, 213, 115, 0.35);
+      padding: 6px 9px;
+      border-radius: var(--md-shape-sm);
+      line-height: 1.3;
+    }
+
+    .m3-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .m3-progress-wrap.visible {
+      display: flex;
+    }
+
+    .m3-linear-track {
+      height: 5px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-surface-container-highest);
+      overflow: hidden;
+    }
+
+    .m3-linear-indicator {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--md-shape-full);
+      background: var(--md-primary);
+      transition: width 0.15s ease;
+    }
+
+    .m3-progress-text {
+      font-size: 10px;
+      color: var(--md-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Quick Tuner Panel on Hub */
+    .tuner-panel {
+      flex: 0.95;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .m3-overline {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.65px;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+    }
+
+    .preset-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .m3-preset-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .m3-preset-card.active {
+      background: var(--md-surface-container-highest);
+      border-color: var(--md-primary);
+    }
+
+    .m3-preset-card strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .m3-preset-card span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+      margin-top: 2px;
+    }
+
+    .preset-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--md-outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .m3-preset-card.active .preset-check {
+      background: var(--md-primary);
+      border-color: var(--md-primary);
+      color: var(--md-on-primary);
+    }
+
+    .quick-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .quick-stat-box {
+      padding: 8px 10px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .quick-stat-box span {
+      display: block;
+      font-size: 10px;
+      color: var(--md-on-surface-variant);
+    }
+
+    .quick-stat-box strong {
+      font-size: 13px;
+      color: var(--md-on-surface);
+    }
+
+    /* Segmented Group */
+    .m3-segmented {
+      display: flex;
+      border: 1px solid var(--md-outline);
+      border-radius: var(--md-shape-full);
+      overflow: hidden;
+      background: var(--md-surface-container-low);
+    }
+
+    .m3-seg-btn {
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+      border: none;
+      border-right: 1px solid var(--md-outline-variant);
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      padding: 7px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .m3-seg-btn:last-child {
+      border-right: none;
+    }
+
+    .m3-seg-btn.active {
+      background: var(--md-primary-container);
+      color: var(--md-primary);
+      font-weight: 700;
+    }
+
+    /* Switch Row */
+    .m3-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .m3-switch-desc {
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    .m3-switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .m3-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .m3-switch-track {
+      position: absolute;
+      inset: 0;
+      background: var(--md-surface-container-highest);
+      border: 1.5px solid var(--md-outline);
+      border-radius: var(--md-shape-full);
+      transition: 0.18s;
+      cursor: pointer;
+    }
+
+    .m3-switch-track:before {
+      content: "";
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      left: 4px;
+      top: 4px;
+      background: var(--md-on-surface-variant);
+      border-radius: 50%;
+      transition: 0.18s ease;
+    }
+
+    .m3-switch input:checked + .m3-switch-track {
+      background: var(--md-primary);
+      border-color: var(--md-primary);
+    }
+
+    .m3-switch input:checked + .m3-switch-track:before {
+      width: 18px;
+      height: 18px;
+      left: 22px;
+      top: 2.5px;
+      background: var(--md-on-primary);
+    }
+
+    /* Buttons */
+    .m3-btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: var(--md-shape-full);
+      padding: 0 13px;
+      min-height: 36px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .m3-btn:active {
+      transform: scale(0.97);
+    }
+
+    .m3-btn-filled {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+    }
+
+    .m3-btn-tonal {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .m3-btn-outlined {
+      background: transparent;
+      color: var(--md-on-surface);
+      border: 1px solid var(--md-outline);
+    }
+
+    .m3-btn-danger {
+      background: var(--md-error-container);
+      color: var(--md-error);
+    }
+
+    .m3-btn-warn {
+      background: var(--md-warn-container);
+      color: var(--md-warn);
+      border: 1px solid rgba(255, 213, 115, 0.3);
+    }
+
+    .m3-btn-sm {
+      min-height: 31px;
+      padding: 0 10px;
+      font-size: 11px;
+    }
+
+    .ripple-el {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(0);
+      animation: rippleAnim 0.42s linear;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* SETTINGS TAB (3 rich scrollable columns) */
+    .settings-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .settings-col {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .setting-block {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .setting-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+    }
+
+    .accent-dots {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .accent-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .accent-chip.active {
+      border-color: var(--md-primary);
+      background: var(--md-surface-container-highest);
+    }
+
+    .accent-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    /* IDE & Debugger Page */
+    .ide-files-card {
+      width: 205px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .file-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .file-item {
+      padding: 8px 10px;
+      border-radius: var(--md-shape-sm);
+      font-size: 11px;
+      color: var(--md-on-surface-variant);
+      background: var(--md-surface-container-low);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-item.active {
+      background: var(--md-primary-container);
+      color: var(--md-on-surface);
+      border-color: var(--md-primary);
+      font-weight: 700;
+    }
+
+    .file-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ide-editor-card {
+      flex: 1.32;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dirty-dot {
+      display: none;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-warn-container);
+      color: var(--md-warn);
+    }
+
+    .dirty-dot.visible {
+      display: inline-block;
+    }
+
+    .symbol-bar {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .sym-btn {
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface);
+      font-family: monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .code-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      background: var(--md-surface-dim);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-md);
+      overflow: hidden;
+    }
+
+    .line-gutter {
+      width: 40px;
+      padding: 10px 6px;
+      background: #12151A;
+      color: #5C6675;
+      font-family: "JetBrains Mono", monospace;
+      font-size: var(--ide-font-size);
+      line-height: 1.45;
+      text-align: right;
+      overflow: hidden;
+      user-select: none;
+      white-space: pre;
+    }
+
+    #code-textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 10px;
+      background: transparent;
+      color: #E2E8F0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: var(--ide-font-size);
+      line-height: 1.45;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+      user-select: text;
+    }
+
+    #code-textarea.wrap-on {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .editor-statusbar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+      padding: 0 4px;
+    }
+
+    .ide-ai-card {
+      flex: 1;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 260px;
+      min-height: 0;
+    }
+
+    .console-feed {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--md-surface-dim);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-md);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 11px;
+    }
+
+    .log-entry {
+      padding: 7px 9px;
+      border-radius: 10px;
+      border-left: 3px solid var(--md-primary);
+      background: var(--md-surface-container);
+      word-break: break-word;
+    }
+
+    .log-entry.error {
+      border-left-color: var(--md-error);
+      background: rgba(147, 0, 10, 0.25);
+      color: var(--md-error);
+    }
+
+    .log-entry.warn {
+      border-left-color: var(--md-warn);
+      background: var(--md-warn-container);
+      color: var(--md-warn);
+    }
+
+    .ai-output {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--md-surface-dim);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-md);
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--md-on-surface);
+      user-select: text;
+    }
+
+    .ai-diff {
+      margin-top: 8px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--md-outline);
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 10.5px;
+      max-height: 130px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    /* Inputs */
+    .m3-input, .m3-select {
+      width: 100%;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline);
+      color: var(--md-on-surface);
+      padding: 8px 11px;
+      border-radius: var(--md-shape-sm);
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+
+    .m3-input:focus, .m3-select:focus {
+      border-color: var(--md-primary);
+    }
+
+    /* AI Settings Page */
+    .ai-config-card {
+      flex: 1.25;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+
+    .ai-info-card {
+      flex: 0.75;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .provider-btn {
+      position: relative;
+      overflow: hidden;
+      padding: 10px 12px;
+      border-radius: var(--md-shape-md);
+      border: 1px solid var(--md-outline-variant);
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .provider-btn.active {
+      border-color: var(--md-primary);
+      background: var(--md-primary-container);
+    }
+
+    .provider-btn strong {
+      display: block;
+      font-size: 12.5px;
+    }
+
+    .provider-btn span {
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+    }
+
+    /* Game Booster Sheet */
+    #booster-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .booster-dialog {
+      width: min(740px, 100%);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline);
+      border-radius: var(--md-shape-xl);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tele-card {
+      padding: 10px 12px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .tele-card span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+    }
+
+    .tele-card strong {
+      font-size: 18px;
+      color: var(--md-primary);
+    }
+
+    #fps-sparkline {
+      width: 100%;
+      height: 60px;
+      background: var(--md-surface-dim);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-md);
+      display: block;
+    }
+
+    .booster-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    /* Modals & Snackbar */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(6, 8, 10, 0.76);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--md-surface-container-highest);
+      border: 1px solid var(--md-outline);
+      border-radius: var(--md-shape-xl);
+    }
+
+    .m3-snackbar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      z-index: 200;
+      padding: 10px 18px;
+      border-radius: var(--md-shape-md);
+      background: #ECEFF4;
+      color: #111418;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s ease;
+      pointer-events: none;
+    }
+
+    .m3-snackbar.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Neutral Stadium Backdrop -->
+  <div id="pitch-bg">
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+      <g fill="none" stroke="rgba(255, 255, 255, 0.22)" stroke-width="1.5">
+        <rect x="60" y="45" width="1080" height="610" rx="22" />
+        <line x1="600" y1="45" x2="600" y2="655" />
+        <circle cx="600" cy="350" r="95" />
+        <rect x="60" y="190" width="135" height="320" rx="8" />
+        <rect x="1005" y="190" width="135" height="320" rx="8" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Material 3 App Shell -->
+  <div id="m3-app">
+    <aside class="m3-rail" aria-label="Навигация">
+      <div class="rail-brand">
+        <svg viewBox="0 0 108 108">
+          <path d="M40,34 C34,26 30,18 33,14 C35,11 39,14 42,21 L46,32 Z" fill="var(--md-primary)" />
+          <path d="M68,34 C74,26 78,18 75,14 C73,11 69,14 66,21 L62,32 Z" fill="var(--md-primary)" />
+          <circle cx="54" cy="58" r="28" fill="#F2F4F8" stroke="var(--md-primary)" stroke-width="3" />
+          <polygon points="54,44 65,52 61,66 47,66 43,52" fill="#16191E" />
+          <circle cx="37" cy="48" r="6" fill="#16191E" />
+          <circle cx="71" cy="48" r="6" fill="#16191E" />
+          <circle cx="40" cy="73" r="6" fill="#16191E" />
+          <circle cx="68" cy="73" r="6" fill="#16191E" />
+        </svg>
+        <span>CB 27</span>
+      </div>
+
+      <div class="rail-items">
+        <button class="rail-dest active" data-tab="hub" onclick="switchTab('hub')">
+          <div class="rail-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 3.3l1.35-.95c1.82.56 3.37 1.76 4.38 3.34l-.39 1.34-1.35.46L13 6.7V5.3zm-3.35-.95L11 5.3v1.4L7.01 9.49l-1.35-.46-.39-1.34c1.01-1.58 2.56-2.78 4.38-3.34zM7.08 17.11l-1.14.1C4.73 15.81 4 13.99 4 12c0-.12.01-.23.02-.35l1-.73 1.38.48 1.46 4.34-.78 1.37zm7.42 2.48c-.79.26-1.63.41-2.5.41s-1.71-.15-2.5-.41l-.69-1.49.64-1.1h5.11l.64 1.1-.7 1.49zM14.27 15H9.73l-1.35-4.02L12 8.44l3.63 2.54L14.27 15zm3.79 2.21l-1.14-.1-.79-1.37 1.46-4.34 1.39-.47 1 .73c.01.11.02.22.02.34 0 1.99-.73 3.81-1.94 5.21z"/></svg>
+          </div>
+          <span class="rail-label">Хаб</span>
+        </button>
+
+        <button class="rail-dest" data-tab="ide" onclick="switchTab('ide')">
+          <div class="rail-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+          </div>
+          <span class="rail-badge" id="rail-err-badge">0</span>
+          <span class="rail-label">IDE</span>
+        </button>
+
+        <button class="rail-dest" data-tab="settings" onclick="switchTab('settings')">
+          <div class="rail-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </div>
+          <span class="rail-label">Настр.</span>
+        </button>
+
+        <button class="rail-dest" data-tab="ai" onclick="switchTab('ai')">
+          <div class="rail-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H9v-2h2v2zm0-4H9V7h2v6zm4 4h-2v-4h2v4zm0-6h-2V7h2v4z"/></svg>
+          </div>
+          <span class="rail-label">AI API</span>
+        </button>
+      </div>
+
+      <div class="rail-footer">
+        <span class="hz-chip" id="rail-hz-chip">60 Hz</span>
+      </div>
+    </aside>
+
+    <div class="m3-main">
+      <header class="m3-topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title">COWBALL 27</h1>
+          <span class="m3-assist-chip" id="gpu-cap-chip">WebGL2 • Ready</span>
+        </div>
+
+        <div class="topbar-right">
+          <button class="m3-btn m3-btn-filled m3-btn-sm" id="return-match-btn" style="display:none;" onclick="returnToPausedMatch()">▶ В матч</button>
+          <div class="gh-chip" onclick="openGithubModal()" title="История обновлений GitHub">
+            <span class="gh-dot"></span>
+            <span class="gh-text" id="gh-latest-label">GitHub: проверка...</span>
+            <span class="gh-badge" id="gh-update-badge" style="display:none;">Новое</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB 1: GAME HUB -->
+      <section id="tab-hub" class="tab-page active">
+        <div class="slots-grid">
+          <div class="m3-card m3-card-elevated slot-card">
+            <div>
+              <div class="slot-head">
+                <span class="slot-title-static">🌐 Official Cowball</span>
+                <span class="slot-pill official">Слот 1 • Web</span>
+              </div>
+              <div class="slot-meta" style="margin-top:6px;">
+                <span>toniov2.github.io/cowball/</span>
+                <span id="official-cache-status">• Кэш не загружен</span>
+              </div>
+            </div>
+
+            <div class="m3-progress-wrap" id="official-progress-wrap">
+              <div class="m3-linear-track"><div class="m3-linear-indicator" id="official-progress-fill"></div></div>
+              <div class="m3-progress-text" id="official-progress-label">Кэширование движка...</div>
+            </div>
+
+            <div class="slot-actions">
+              <button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('official')">▶ Играть</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshOfficialCache()">↻ Кэш</button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('official')">Код</button>
+            </div>
+          </div>
+
+          <div class="m3-card slot-card" id="card-slot_a"></div>
+          <div class="m3-card slot-card" id="card-slot_b"></div>
+          <div class="m3-card slot-card" id="card-slot_c"></div>
+        </div>
+
+        <aside class="m3-card tuner-panel">
+          <h2 class="m3-overline">⚡ Быстрый профиль</h2>
+
+          <div class="preset-stack">
+            <button class="m3-preset-card" data-preset="eco" onclick="setPreset('eco')">
+              <div>
+                <strong>🔋 Эко • 0.75x DPR</strong>
+                <span>Минимальный нагрев и экономия заряда</span>
+              </div>
+              <span class="preset-check"></span>
+            </button>
+            <button class="m3-preset-card active" data-preset="balanced" onclick="setPreset('balanced')">
+              <div>
+                <strong>⚖️ Баланс • 1.0x DPR</strong>
+                <span>Стабильные 60 FPS без троттлинга</span>
+              </div>
+              <span class="preset-check">✓</span>
+            </button>
+            <button class="m3-preset-card" data-preset="ultra" onclick="setPreset('ultra')">
+              <div>
+                <strong>🚀 Ультра • до 120 FPS</strong>
+                <span>Нативный DPR + High-Perf GPU</span>
+              </div>
+              <span class="preset-check"></span>
+            </button>
+          </div>
+
+          <div class="quick-stats-grid">
+            <div class="quick-stat-box"><span>Лимит FPS</span><strong id="hub-stat-fps">Auto (Max)</strong></div>
+            <div class="quick-stat-box"><span>Масштаб HUD</span><strong id="hub-stat-hud">100%</strong></div>
+            <div class="quick-stat-box"><span>Звук игры</span><strong id="hub-stat-audio">Включён</strong></div>
+            <div class="quick-stat-box"><span>Вибрация</span><strong id="hub-stat-haptic">Средняя</strong></div>
+          </div>
+
+          <button class="m3-btn m3-btn-tonal" style="width:100%;margin-top:auto;" onclick="switchTab('settings')">⚙️ Открыть все настройки →</button>
+        </aside>
+      </section>
+
+      <!-- TAB 2: IDE & AI DEBUGGER -->
+      <section id="tab-ide" class="tab-page">
+        <aside class="m3-card ide-files-card">
+          <div class="m3-overline">📂 Файлы слота</div>
+          <select class="m3-select" id="ide-slot-select" onchange="loadSlotFiles(this.value)">
+            <option value="slot_a">Слот A (ZIP)</option>
+            <option value="slot_b">Слот B (ZIP)</option>
+            <option value="slot_c">Слот C (ZIP)</option>
+            <option value="official">Слот 1 (Official Кэш)</option>
+          </select>
+          <div class="file-list" id="ide-file-list">
+            <div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Нет файлов в слоте.</div>
+          </div>
+        </aside>
+
+        <div class="m3-card ide-editor-card">
+          <div class="editor-toolbar">
+            <span id="ide-current-file" style="font-size:12px;font-weight:700;color:var(--md-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Файл не выбран</span>
+            <span class="dirty-dot" id="ide-dirty-dot">● Изменён</span>
+            <div style="flex:1;"></div>
+            <input class="m3-input" id="ide-search-input" placeholder="Поиск..." style="width:110px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="findInCode()">Найти</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="formatJsonCode()" title="Форматировать JSON">{ } JSON</button>
+            <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()">💾 Сохр.</button>
+            <button class="m3-btn m3-btn-warn m3-btn-sm" onclick="restoreCurrentBackup()">↩ Бэкап</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runCurrentSlotTest()">▶ Тест</button>
+          </div>
+
+          <div class="symbol-bar">
+            <button class="sym-btn" onclick="insertSym('{ }')">{ }</button>
+            <button class="sym-btn" onclick="insertSym('( )')">( )</button>
+            <button class="sym-btn" onclick="insertSym('[ ]')">[ ]</button>
+            <button class="sym-btn" onclick="insertSym(';')">;</button>
+            <button class="sym-btn" onclick="insertSym(' = ')">=</button>
+            <button class="sym-btn" onclick="insertSym(' => ')">=&gt;</button>
+            <button class="sym-btn" onclick="insertSym('const ')">const</button>
+            <button class="sym-btn" onclick="insertSym('let ')">let</button>
+            <button class="sym-btn" onclick="insertSym('console.log()')">log()</button>
+          </div>
+
+          <div class="code-box">
+            <div class="line-gutter" id="line-gutter">1</div>
+            <textarea id="code-textarea" spellcheck="false" oninput="onEditorInput()" onkeyup="updateCursorPos()" onclick="updateCursorPos()" onscroll="syncGutterScroll()" placeholder="Выберите текстовый файл (.html, .js, .css, .json) слева для редактирования..."></textarea>
+          </div>
+
+          <div class="editor-statusbar">
+            <span id="cursor-status">Стр 1, Кол 1</span>
+            <span>UTF-8 • Бэкап в _backups/</span>
+          </div>
+        </div>
+
+        <div class="m3-card ide-ai-card">
+          <div class="m3-segmented">
+            <button class="m3-seg-btn active" id="subtab-ai-btn" onclick="switchIdeRightTab('ai')">✨ AI-Отладчик</button>
+            <button class="m3-seg-btn" id="subtab-console-btn" onclick="switchIdeRightTab('console')">📟 Консоль (<span id="log-count">0</span>)</button>
+          </div>
+
+          <div id="pane-ai" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;">
+            <button class="m3-btn m3-btn-filled" onclick="runAiAutoFix()">🛠️ AI Фикс (Авторемонт)</button>
+            <div class="ai-output" id="ai-response-box">
+              <div style="color:var(--md-on-surface-variant);">Нажмите «AI Фикс», чтобы проанализировать последнюю ошибку или открытый код, либо напишите задачу ниже.</div>
+            </div>
+            <div id="ai-apply-bar" style="display:none;gap:6px;">
+              <button class="m3-btn m3-btn-filled" style="flex:1;" onclick="applyAiPatchAndRun()">✅ Применить патч и перезапустить</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <input class="m3-input" id="ai-chat-input" placeholder="Задача для AI по коду..." style="flex:1;" onkeydown="if(event.key==='Enter') sendAiChat()" />
+              <button class="m3-btn m3-btn-tonal" onclick="sendAiChat()">Отпр.</button>
+            </div>
+          </div>
+
+          <div id="pane-console" style="display:none;flex-direction:column;gap:8px;flex:1;min-height:0;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div class="m3-segmented" style="flex:1;">
+                <button class="m3-seg-btn active" data-filter="all" onclick="setLogFilter('all')">Все</button>
+                <button class="m3-seg-btn" data-filter="error" onclick="setLogFilter('error')">Ошибки</button>
+                <button class="m3-seg-btn" data-filter="warn" onclick="setLogFilter('warn')">Предупр.</button>
+              </div>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearConsoleLogs()">Очист.</button>
+            </div>
+            <div class="console-feed" id="console-feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FULL SETTINGS -->
+      <section id="tab-settings" class="tab-page">
+        <div class="settings-grid">
+          <!-- Column 1: Graphics & Engine -->
+          <div class="m3-card settings-col">
+            <h2 class="m3-overline">🎮 Графика и WebGL2</h2>
+
+            <div class="setting-block">
+              <span class="setting-label">Профиль рендера</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn" data-preset="eco" onclick="setPreset('eco')">Эко</button>
+                <button class="m3-seg-btn active" data-preset="balanced" onclick="setPreset('balanced')">Баланс</button>
+                <button class="m3-seg-btn" data-preset="ultra" onclick="setPreset('ultra')">Ультра</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <span class="setting-label">Лимит частоты кадров (FPS Cap)</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn active" data-fps="0" onclick="setFpsLimit(0)">Auto</button>
+                <button class="m3-seg-btn" data-fps="30" onclick="setFpsLimit(30)">30</button>
+                <button class="m3-seg-btn" data-fps="60" onclick="setFpsLimit(60)">60</button>
+                <button class="m3-seg-btn" data-fps="90" onclick="setFpsLimit(90)">90</button>
+                <button class="m3-seg-btn" data-fps="120" onclick="setFpsLimit(120)">120</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <span class="setting-label">Масштаб рендера (DPR Override)</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn active" data-dpr="auto" onclick="setDprScale('auto')">Авто</button>
+                <button class="m3-seg-btn" data-dpr="0.6" onclick="setDprScale('0.6')">0.6x</button>
+                <button class="m3-seg-btn" data-dpr="0.75" onclick="setDprScale('0.75')">0.75x</button>
+                <button class="m3-seg-btn" data-dpr="1.0" onclick="setDprScale('1.0')">1.0x</button>
+                <button class="m3-seg-btn" data-dpr="1.25" onclick="setDprScale('1.25')">1.25x</button>
+              </div>
+            </div>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Сглаживание MSAA (Antialias)</div>
+                <div class="m3-switch-desc">Гладкие края 3D-моделей в WebGL</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-antialias" checked onchange="setSettingBool('antialias', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Отключить звук в игре (Mute)</div>
+                <div class="m3-switch-desc">Блокирует AudioContext и медиа-звук</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-mute" onchange="setSettingBool('muteAudio', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <!-- Column 2: Controls, HUD & Haptics -->
+          <div class="m3-card settings-col">
+            <h2 class="m3-overline">🕹️ Управление и HUD</h2>
+
+            <div class="setting-block">
+              <span class="setting-label">Масштаб кнопок в игре</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn" data-scale="0.85" onclick="setUiScale('0.85')">85%</button>
+                <button class="m3-seg-btn active" data-scale="1.0" onclick="setUiScale('1.0')">100%</button>
+                <button class="m3-seg-btn" data-scale="1.15" onclick="setUiScale('1.15')">115%</button>
+                <button class="m3-seg-btn" data-scale="1.25" onclick="setUiScale('1.25')">125%</button>
+              </div>
+            </div>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Виброотдача (Haptics)</div>
+                <div class="m3-switch-desc">Тактильный отклик при ударе и кликах</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-haptics" checked onchange="toggleHaptics(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <div class="setting-block">
+              <span class="setting-label">Сила вибрации</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn" data-hstr="soft" onclick="setHapticStrength('soft')">Мягкая</button>
+                <button class="m3-seg-btn active" data-hstr="medium" onclick="setHapticStrength('medium')">Средняя</button>
+                <button class="m3-seg-btn" data-hstr="strong" onclick="setHapticStrength('strong')">Сильная</button>
+              </div>
+            </div>
+
+            <div class="m3-switch-row">
+              <div style="display:flex;align-items:center;gap:8px;flex:1;">
+                <span>🎮 Геймпад BT/USB</span>
+                <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGamepadTester()">Тестер</button>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-gamepad" checked onchange="toggleGamepad(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </div>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Авто-прозрачность FPS-пилюли</div>
+                <div class="m3-switch-desc">Приглушать панель поверх игры через 3.5 сек</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-autofade" checked onchange="setSettingBool('autoFadeHud', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Защита от жеста «Назад»</div>
+                <div class="m3-switch-desc">Двойное нажатие для выхода из матча</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-backguard" checked onchange="setSettingBool('backGuard', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <!-- Column 3: Appearance, IDE & Maintenance -->
+          <div class="m3-card settings-col">
+            <h2 class="m3-overline">🎨 Тема, IDE и Система</h2>
+
+            <div class="setting-block">
+              <span class="setting-label">Акцентный цвет интерфейса</span>
+              <div class="accent-dots">
+                <button class="accent-chip active" data-accent="emerald" onclick="setAccentTheme('emerald')"><span class="accent-swatch" style="background:#3DDC84;"></span>Emerald</button>
+                <button class="accent-chip" data-accent="cobalt" onclick="setAccentTheme('cobalt')"><span class="accent-swatch" style="background:#6AB7FF;"></span>Cobalt</button>
+                <button class="accent-chip" data-accent="amber" onclick="setAccentTheme('amber')"><span class="accent-swatch" style="background:#FFB74D;"></span>Amber</button>
+                <button class="accent-chip" data-accent="amethyst" onclick="setAccentTheme('amethyst')"><span class="accent-swatch" style="background:#C49BFF;"></span>Amethyst</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <span class="setting-label">Размер шрифта в IDE</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn" data-idefont="11px" onclick="setIdeFontSize('11px')">11px</button>
+                <button class="m3-seg-btn active" data-idefont="12px" onclick="setIdeFontSize('12px')">12px</button>
+                <button class="m3-seg-btn" data-idefont="14px" onclick="setIdeFontSize('14px')">14px</button>
+              </div>
+            </div>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Перенос длинных строк в IDE</div>
+                <div class="m3-switch-desc">Word wrap для минифицированного JS</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-idewrap" onchange="setIdeWrap(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Авто-баннер AI при ошибках</div>
+                <div class="m3-switch-desc">Показывать уведомление при 0 FPS или JS-краше</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-crashbanner" checked onchange="setSettingBool('autoCrashBanner', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row">
+              <div>
+                <div>Проверка GitHub при запуске</div>
+                <div class="m3-switch-desc">Отслеживать новые коммиты toniov2/cowball</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-ghcheck" checked onchange="setSettingBool('autoCheckGithub', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <div class="quick-stat-box" id="device-diag-box" style="font-size:11px;color:var(--md-on-surface-variant);">
+              Устройство: загрузка...
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="flex:1;" onclick="clearOfficialCacheBtn()">🧹 Очистить кэш</button>
+              <button class="m3-btn m3-btn-danger m3-btn-sm" style="flex:1;" onclick="resetAllSettings()">🔄 Сброс настроек</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AI & API SETTINGS -->
+      <section id="tab-ai" class="tab-page">
+        <div class="m3-card ai-config-card">
+          <h2 class="m3-overline">🤖 Провайдер и API-ключ</h2>
+
+          <div class="provider-grid">
+            <button class="provider-btn active" data-provider="gemini" onclick="selectAiProvider('gemini')">
+              <strong>Google Gemini API</strong>
+              <span>generativelanguage.googleapis.com</span>
+            </button>
+            <button class="provider-btn" data-provider="openai" onclick="selectAiProvider('openai')">
+              <strong>OpenAI API</strong>
+              <span>api.openai.com/v1</span>
+            </button>
+            <button class="provider-btn" data-provider="openrouter" onclick="selectAiProvider('openrouter')">
+              <strong>OpenRouter</strong>
+              <span>openrouter.ai/api/v1</span>
+            </button>
+            <button class="provider-btn" data-provider="custom" onclick="selectAiProvider('custom')">
+              <strong>Кастомный Endpoint</strong>
+              <span>OpenAI-совместимый URL</span>
+            </button>
+          </div>
+
+          <div id="custom-endpoint-wrap" style="display:none;">
+            <label style="font-size:11.5px;color:var(--md-on-surface-variant);display:block;margin-bottom:4px;">Базовый URL Endpoint</label>
+            <input class="m3-input" id="ai-custom-url" placeholder="https://api.example.com/v1/chat/completions" onchange="saveAiConfig()" />
+          </div>
+
+          <div>
+            <label style="font-size:11.5px;color:var(--md-on-surface-variant);display:block;margin-bottom:4px;">API-ключ (или GEMINI_API_KEY из Secrets)</label>
+            <div style="display:flex;gap:8px;">
+              <input class="m3-input" type="password" id="ai-api-key" placeholder="Вставьте ваш API-ключ..." onchange="saveAiConfig()" />
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="pasteApiKey()">📋 Вставить</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="toggleKeyVisibility()">👁️</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
+              <label style="font-size:11.5px;color:var(--md-on-surface-variant);">Модель AI (актуальные + загрузка с API)</label>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="fetchProviderModels()" id="btn-fetch-models">🔄 Загрузить с API</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:7px;">
+              <select class="m3-select" id="ai-model-select" style="flex:1;" onchange="onSelectModelFromDropdown(this.value)"></select>
+              <input class="m3-input" id="ai-model" value="gemini-3.6-flash" style="flex:1;" placeholder="Или введите ID модели..." onchange="saveAiConfig(); renderModelChoices();" />
+            </div>
+            <div id="ai-model-chips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;margin-top:2px;">
+            <button class="m3-btn m3-btn-filled" onclick="testAiConnection()">🔌 Проверить API</button>
+            <span id="ai-ping-status" style="font-size:12px;color:var(--md-on-surface-variant);">Ожидает проверки</span>
+          </div>
+        </div>
+
+        <div class="m3-card ai-info-card">
+          <h2 class="m3-overline">🛡️ Нативный AI-Авторемонт</h2>
+          <div style="font-size:12.5px;line-height:1.55;color:var(--md-on-surface-variant);">
+            <p style="margin-top:0;">• Кнопка <b style="color:var(--md-on-surface);">«🛠️ Фикс»</b> прямо поверх игры захватывает URL, скрипты, HTML и ошибки консоли для мгновенного разбора.</p>
+            <p>• Перехватчик отслеживает <b style="color:var(--md-on-surface);">window.onerror</b>, <b style="color:var(--md-on-surface);">unhandledrejection</b>, <b style="color:var(--md-on-surface);">console.error</b> и шейдеры WebGL.</p>
+            <p>• Авторизация Gemini поддерживает заголовок <b style="color:var(--md-on-surface);">x-goog-api-key</b> и автоподстановку из AI Studio Secrets.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- In-Game Floating Material 3 Game Booster Sheet -->
+  <div id="booster-overlay">
+    <div class="booster-dialog">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <strong style="font-size:16px;color:var(--md-on-surface);">⚡ COWBALL GAME BOOSTER</strong>
+          <div style="font-size:11.5px;color:var(--md-on-surface-variant);" id="booster-slot-label">Активный матч</div>
+        </div>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeBooster()">✕ В игру</button>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="tele-card"><span>Текущий FPS</span><strong id="tele-fps">60</strong></div>
+        <div class="tele-card"><span>RAM процесса</span><strong id="tele-ram">0 MB</strong></div>
+        <div class="tele-card"><span>Батарея</span><strong id="tele-temp">32.0°C</strong></div>
+        <div class="tele-card"><span>Сессия</span><strong id="tele-time">00:00</strong></div>
+      </div>
+
+      <canvas id="fps-sparkline" width="680" height="60"></canvas>
+
+      <div class="booster-actions">
+        <button class="m3-btn m3-btn-tonal" onclick="boosterClearRam()">🧹 Очистить RAM</button>
+        <button class="m3-btn m3-btn-tonal" onclick="boosterScreenshot()">📸 Скриншот</button>
+        <button class="m3-btn m3-btn-filled" onclick="boosterOpenIde()">💻 Консоль и AI</button>
+        <button class="m3-btn m3-btn-outlined" onclick="boosterRestart()">↻ Перезапуск</button>
+        <button class="m3-btn m3-btn-danger" id="booster-exit-btn" style="grid-column: span 2;" onclick="boosterExitHub()">🏠 В главное меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Commits Modal -->
+  <div class="modal-backdrop" id="modal-github">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;color:var(--md-on-surface);">📡 История обновлений (toniov2/cowball)</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-github')">✕</button>
+      </div>
+      <div id="github-commits-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;">Загрузка коммитов...</div>
+    </div>
+  </div>
+
+  <!-- Gamepad Tester Modal -->
+  <div class="modal-backdrop" id="modal-gamepad">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;color:var(--md-on-surface);">🎮 Тестер геймпада (Bluetooth / USB)</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeGamepadTester()">✕</button>
+      </div>
+      <div id="gamepad-status" style="font-size:12px;color:var(--md-on-surface-variant);">Нажмите любую кнопку или отклоните стик...</div>
+      <div id="gamepad-log" style="background:var(--md-surface-dim);border:1px solid var(--md-outline-variant);border-radius:var(--md-shape-md);padding:12px;min-height:110px;font-family:monospace;font-size:11.5px;color:var(--md-primary);">Ожидание ввода...</div>
+    </div>
+  </div>
+
+  <div class="m3-snackbar" id="toast-box"></div>
+
+  <script>
+    const Native = window.CowballNative || null;
+    const LOCAL_SLOTS = [
+      { id: 'slot_a', label: 'Слот A', defaultName: 'Сборка A' },
+      { id: 'slot_b', label: 'Слот B', defaultName: 'Сборка B' },
+      { id: 'slot_c', label: 'Слот C', defaultName: 'Сборка C' }
+    ];
+
+    const ACCENT_PALETTES = {
+      emerald: {
+        primary: '#3DDC84', onPrimary: '#042915',
+        container: 'rgba(61, 220, 132, 0.16)', onContainer: '#A6F4C5',
+        glow: 'rgba(61, 220, 132, 0.14)'
+      },
+      cobalt: {
+        primary: '#6AB7FF', onPrimary: '#03233E',
+        container: 'rgba(106, 183, 255, 0.16)', onContainer: '#CBE6FF',
+        glow: 'rgba(106, 183, 255, 0.14)'
+      },
+      amber: {
+        primary: '#FFB74D', onPrimary: '#362000',
+        container: 'rgba(255, 183, 77, 0.16)', onContainer: '#FFE0B2',
+        glow: 'rgba(255, 183, 77, 0.14)'
+      },
+      amethyst: {
+        primary: '#C49BFF', onPrimary: '#290E4F',
+        container: 'rgba(196, 155, 255, 0.16)', onContainer: '#EAD8FF',
+        glow: 'rgba(196, 155, 255, 0.14)'
+      }
+    };
+
+    const DEFAULT_STATE = () => ({
+      preset: 'balanced',
+      uiScale: '1.0',
+      haptics: true,
+      gamepad: true,
+      dprScale: 'auto',
+      fpsLimit: 0,
+      antialias: true,
+      hapticStrength: 'medium',
+      muteAudio: false,
+      autoFadeHud: true,
+      backGuard: true,
+      autoCrashBanner: true,
+      autoCheckGithub: true,
+      accentTheme: 'emerald',
+      ideFontSize: '12px',
+      ideWrap: false,
+      slotMeta: {},
+      slotsInfo: {},
+      officialCache: { cached: false, sizeBytes: 0, fileCount: 0 },
+      activeGameSlot: null,
+      ideSlot: 'slot_a',
+      ideFile: '',
+      ideOriginalContent: '',
+      ideDirty: false,
+      logs: [],
+      logFilter: 'all',
+      lastAiPatch: null,
+      liveSiteContext: null,
+      fpsHistory: [],
+      boosterTeleTimer: null,
+      exitConfirmPending: false,
+      gamepadLoopId: null,
+      ai: {
+        provider: 'gemini',
+        apiKey: '',
+        model: 'gemini-3.6-flash',
+        customUrl: '',
+        fetchedModels: {}
+      }
+    });
+
+    const MODEL_CATALOG = {
+      gemini: [
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash • Топ для кода' },
+        { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash • Быстрая новая' },
+        { id: 'gemini-3-flash-preview', label: 'gemini-3-flash-preview • Новая' },
+        { id: 'gemini-3-pro-preview', label: 'gemini-3-pro-preview • Мощная Pro' },
+        { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash • Стабильная' },
+        { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro • Классика Pro' },
+        { id: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite • Лёгкая' }
+      ],
+      openai: [
+        { id: 'gpt-5', label: 'gpt-5 • Флагман' },
+        { id: 'gpt-4.1', label: 'gpt-4.1 • Универсальная' },
+        { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini • Быстрая' },
+        { id: 'o4-mini', label: 'o4-mini • Рассуждения/код' },
+        { id: 'o3', label: 'o3 • Глубокий анализ' },
+        { id: 'gpt-4o-mini', label: 'gpt-4o-mini • Классика' }
+      ],
+      openrouter: [
+        { id: 'google/gemini-3.6-flash', label: 'google/gemini-3.6-flash' },
+        { id: 'anthropic/claude-sonnet-4', label: 'anthropic/claude-sonnet-4' },
+        { id: 'openai/gpt-5', label: 'openai/gpt-5' },
+        { id: 'deepseek/deepseek-r1', label: 'deepseek/deepseek-r1' },
+        { id: 'deepseek/deepseek-chat', label: 'deepseek/deepseek-chat' }
+      ],
+      custom: [
+        { id: 'custom-model', label: 'custom-model (введите свой ID)' }
+      ]
+    };
+
+    const state = DEFAULT_STATE();
+    const pendingHttpCallbacks = {};
+
+    window.onApplySafeInsets = function(l, t, r, b) {
+      const root = document.documentElement.style;
+      root.setProperty('--safe-l', l + 'px');
+      root.setProperty('--safe-t', t + 'px');
+      root.setProperty('--safe-r', r + 'px');
+      root.setProperty('--safe-b', b + 'px');
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('.m3-btn, .rail-pill, .m3-preset-card, .m3-seg-btn, .provider-btn, .gh-chip, .accent-chip');
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const circle = document.createElement('span');
+      const d = Math.max(rect.width, rect.height);
+      circle.style.width = circle.style.height = d + 'px';
+      circle.style.left = (e.clientX - rect.left - d / 2) + 'px';
+      circle.style.top = (e.clientY - rect.top - d / 2) + 'px';
+      circle.className = 'ripple-el';
+      target.appendChild(circle);
+      setTimeout(() => circle.remove(), 440);
+      if (state.haptics && Native) {
+        try { Native.vibrate('light'); } catch (_) {}
+      }
+    }, { passive: true });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-box');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(i > 1 ? 2 : 0) + ' ' + units[i];
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.rail-dest').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+      if (tabId === 'ide') {
+        loadSlotFiles(document.getElementById('ide-slot-select').value);
+      }
+    }
+
+    function detectHardwareInfo() {
+      let gpuName = 'WebGL2';
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2') || c.getContext('webgl');
+        if (gl) {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          if (dbg) {
+            const raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '';
+            gpuName = raw.replace(/ANGLE \(([^)]+)\)/, '$1').slice(0, 22) || 'WebGL2';
+          }
+        }
+      } catch (_) {}
+
+      let hz = 60;
+      let model = 'Android Device';
+      let sdk = '-';
+      if (Native && Native.getDeviceCapabilities) {
+        try {
+          const cap = JSON.parse(Native.getDeviceCapabilities());
+          hz = cap.refreshRateHz || 60;
+          model = cap.deviceModel || model;
+          sdk = cap.androidSdk || sdk;
+        } catch (_) {}
+      }
+      document.getElementById('rail-hz-chip').textContent = hz + ' Hz';
+      document.getElementById('gpu-cap-chip').textContent = `${hz} Hz • ${gpuName}`;
+      document.getElementById('device-diag-box').innerHTML =
+        `<b>Устройство:</b> ${escapeHtml(model)} (SDK ${sdk})<br><b>Экран:</b> ${hz} Hz • <b>GPU:</b> ${escapeHtml(gpuName)}`;
+    }
+
+    function loadSavedState() {
+      try {
+        const rawPrefs = (Native ? Native.loadPreference('hub_state_v1') : '') || localStorage.getItem('cowball_hub_state_v1');
+        if (rawPrefs) {
+          const parsed = JSON.parse(rawPrefs);
+          Object.assign(state, parsed);
+          if (parsed.ai) state.ai = Object.assign(DEFAULT_STATE().ai, parsed.ai);
+        }
+      } catch (_) {}
+
+      if (!state.ai.apiKey && Native && Native.getDefaultApiKey) {
+        try {
+          const envKey = Native.getDefaultApiKey();
+          if (envKey) state.ai.apiKey = envKey;
+        } catch (_) {}
+      }
+
+      applyAllSettingsToUi();
+      applyAiConfigToUi();
+    }
+
+    function persistState() {
+      const serialized = JSON.stringify({
+        preset: state.preset,
+        uiScale: state.uiScale,
+        haptics: state.haptics,
+        gamepad: state.gamepad,
+        dprScale: state.dprScale,
+        fpsLimit: state.fpsLimit,
+        antialias: state.antialias,
+        hapticStrength: state.hapticStrength,
+        muteAudio: state.muteAudio,
+        autoFadeHud: state.autoFadeHud,
+        backGuard: state.backGuard,
+        autoCrashBanner: state.autoCrashBanner,
+        autoCheckGithub: state.autoCheckGithub,
+        accentTheme: state.accentTheme,
+        ideFontSize: state.ideFontSize,
+        ideWrap: state.ideWrap,
+        slotMeta: state.slotMeta,
+        ai: state.ai
+      });
+      localStorage.setItem('cowball_hub_state_v1', serialized);
+      if (Native) {
+        try { Native.savePreference('hub_state_v1', serialized); } catch (_) {}
+      }
+    }
+
+    function applyAllSettingsToUi() {
+      setPreset(state.preset, true);
+      setUiScale(state.uiScale, true);
+      setFpsLimit(state.fpsLimit, true);
+      setDprScale(state.dprScale, true);
+      setHapticStrength(state.hapticStrength, true);
+      setAccentTheme(state.accentTheme, true);
+      setIdeFontSize(state.ideFontSize, true);
+      setIdeWrap(state.ideWrap, true);
+
+      document.getElementById('toggle-haptics').checked = state.haptics !== false;
+      document.getElementById('toggle-gamepad').checked = state.gamepad !== false;
+      document.getElementById('toggle-antialias').checked = state.antialias !== false;
+      document.getElementById('toggle-mute').checked = !!state.muteAudio;
+      document.getElementById('toggle-autofade').checked = state.autoFadeHud !== false;
+      document.getElementById('toggle-backguard').checked = state.backGuard !== false;
+      document.getElementById('toggle-crashbanner').checked = state.autoCrashBanner !== false;
+      document.getElementById('toggle-ghcheck').checked = state.autoCheckGithub !== false;
+
+      updateHubQuickSummary();
+    }
+
+    function updateHubQuickSummary() {
+      document.getElementById('hub-stat-fps').textContent = state.fpsLimit > 0 ? `${state.fpsLimit} FPS` : 'Auto (Max)';
+      document.getElementById('hub-stat-hud').textContent = Math.round(parseFloat(state.uiScale || '1') * 100) + '%';
+      document.getElementById('hub-stat-audio').textContent = state.muteAudio ? 'Без звука' : 'Включён';
+      const strLabel = { soft: 'Мягкая', medium: 'Средняя', strong: 'Сильная' }[state.hapticStrength] || 'Средняя';
+      document.getElementById('hub-stat-haptic').textContent = state.haptics ? strLabel : 'Выкл.';
+    }
+
+    function setPreset(p, silent) {
+      state.preset = p;
+      document.querySelectorAll('.m3-preset-card').forEach(el => {
+        const active = el.dataset.preset === p;
+        el.classList.toggle('active', active);
+        const chk = el.querySelector('.preset-check');
+        if (chk) chk.textContent = active ? '✓' : '';
+      });
+      document.querySelectorAll('[data-preset].m3-seg-btn').forEach(el => {
+        el.classList.toggle('active', el.dataset.preset === p);
+      });
+      if (!silent) { persistState(); updateHubQuickSummary(); }
+    }
+
+    function setUiScale(scale, silent) {
+      state.uiScale = scale;
+      document.querySelectorAll('[data-scale]').forEach(el => {
+        el.classList.toggle('active', el.dataset.scale === scale);
+      });
+      if (!silent) { persistState(); updateHubQuickSummary(); }
+    }
+
+    function setFpsLimit(fps, silent) {
+      state.fpsLimit = Number(fps) || 0;
+      document.querySelectorAll('[data-fps]').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.fps) === state.fpsLimit);
+      });
+      if (!silent) { persistState(); updateHubQuickSummary(); }
+    }
+
+    function setDprScale(dpr, silent) {
+      state.dprScale = dpr || 'auto';
+      document.querySelectorAll('[data-dpr]').forEach(el => {
+        el.classList.toggle('active', el.dataset.dpr === state.dprScale);
+      });
+      if (!silent) { persistState(); updateHubQuickSummary(); }
+    }
+
+    function setHapticStrength(str, silent) {
+      state.hapticStrength = str || 'medium';
+      document.querySelectorAll('[data-hstr]').forEach(el => {
+        el.classList.toggle('active', el.dataset.hstr === state.hapticStrength);
+      });
+      if (!silent) {
+        persistState();
+        updateHubQuickSummary();
+        if (state.haptics && Native) Native.vibrate('heavy');
+      }
+    }
+
+    function setAccentTheme(name, silent) {
+      const pal = ACCENT_PALETTES[name] || ACCENT_PALETTES.emerald;
+      state.accentTheme = name in ACCENT_PALETTES ? name : 'emerald';
+      const root = document.documentElement.style;
+      root.setProperty('--md-primary', pal.primary);
+      root.setProperty('--md-on-primary', pal.onPrimary);
+      root.setProperty('--md-primary-container', pal.container);
+      root.setProperty('--md-on-primary-container', pal.onContainer);
+      root.setProperty('--md-primary-glow', pal.glow);
+      document.querySelectorAll('[data-accent]').forEach(el => {
+        el.classList.toggle('active', el.dataset.accent === state.accentTheme);
+      });
+      if (!silent) persistState();
+    }
+
+    function setIdeFontSize(sz, silent) {
+      state.ideFontSize = sz || '12px';
+      document.documentElement.style.setProperty('--ide-font-size', state.ideFontSize);
+      document.querySelectorAll('[data-idefont]').forEach(el => {
+        el.classList.toggle('active', el.dataset.idefont === state.ideFontSize);
+      });
+      if (!silent) persistState();
+    }
+
+    function setIdeWrap(val, silent) {
+      state.ideWrap = !!val;
+      document.getElementById('toggle-idewrap').checked = state.ideWrap;
+      document.getElementById('code-textarea').classList.toggle('wrap-on', state.ideWrap);
+      if (!silent) persistState();
+    }
+
+    function setSettingBool(key, val) {
+      state[key] = !!val;
+      persistState();
+      updateHubQuickSummary();
+    }
+
+    function toggleHaptics(val) {
+      state.haptics = val;
+      persistState();
+      updateHubQuickSummary();
+      if (val && Native) Native.vibrate('heavy');
+    }
+
+    function toggleGamepad(val) {
+      state.gamepad = val;
+      persistState();
+    }
+
+    function clearOfficialCacheBtn() {
+      if (Native && Native.clearOfficialCache) {
+        Native.clearOfficialCache();
+      }
+      refreshSlotsInfo();
+      showToast('🧹 Офлайн-кэш Official очищен');
+    }
+
+    function resetAllSettings() {
+      const savedKey = state.ai.apiKey;
+      const def = DEFAULT_STATE();
+      Object.assign(state, def);
+      state.ai.apiKey = savedKey;
+      applyAllSettingsToUi();
+      persistState();
+      showToast('🔄 Настройки сброшены (API-ключ сохранён)');
+    }
+
+    function refreshSlotsInfo() {
+      if (Native) {
+        try {
+          const info = JSON.parse(Native.getSlotsInfo());
+          (info.slots || []).forEach(s => { state.slotsInfo[s.slotId] = s; });
+          state.officialCache = {
+            cached: !!info.officialCached,
+            sizeBytes: info.officialCacheSize || 0,
+            fileCount: info.officialCacheFiles || 0
+          };
+        } catch (_) {}
+      }
+      renderOfficialCacheStatus();
+      LOCAL_SLOTS.forEach(renderLocalSlotCard);
+    }
+
+    function renderOfficialCacheStatus() {
+      const el = document.getElementById('official-cache-status');
+      if (state.officialCache.cached) {
+        el.textContent = `• Кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)`;
+        el.style.color = 'var(--md-primary)';
+      } else {
+        el.textContent = '• Без кэша (онлайн)';
+        el.style.color = 'var(--md-on-surface-variant)';
+      }
+    }
+
+    function renderLocalSlotCard(slotDef) {
+      const card = document.getElementById('card-' + slotDef.id);
+      const meta = state.slotMeta[slotDef.id] || { name: slotDef.defaultName, note: '', rawWarn: '' };
+      const info = state.slotsInfo[slotDef.id] || { exists: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
+      const dateStr = info.lastModified ? new Date(info.lastModified).toLocaleDateString('ru-RU') : '—';
+
+      card.innerHTML = `
+        <div>
+          <div class="slot-head">
+            <input class="slot-title-input" value="${escapeHtml(meta.name || slotDef.defaultName)}" onchange="updateSlotMeta('${slotDef.id}', 'name', this.value)" />
+            <span class="slot-pill">${slotDef.label}</span>
+          </div>
+          <input class="slot-note-input" placeholder="Заметка к сборке..." value="${escapeHtml(meta.note || '')}" onchange="updateSlotMeta('${slotDef.id}', 'note', this.value)" style="margin-top:5px;" />
+          <div class="slot-meta" style="margin-top:6px;">
+            <span>${info.exists ? '✅ Готов' : '📦 Пустой слот'}</span>
+            <span>• ${formatBytes(info.sizeBytes)} (${info.fileCount} ф.)</span>
+            <span>• ${dateStr}</span>
+          </div>
+          ${meta.rawWarn ? `<div class="raw-warn" style="margin-top:6px;">⚠️ ${escapeHtml(meta.rawWarn)}</div>` : ''}
+        </div>
+        <div class="m3-progress-wrap" id="prog-wrap-${slotDef.id}">
+          <div class="m3-linear-track"><div class="m3-linear-indicator" id="prog-fill-${slotDef.id}"></div></div>
+          <div class="m3-progress-text" id="prog-label-${slotDef.id}">Распаковка ZIP...</div>
+        </div>
+        <div class="slot-actions">
+          ${info.exists ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
+          <button class="m3-btn m3-btn-tonal" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📥 Загрузить ZIP</button>
+          ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('${slotDef.id}')">Код</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">🗑️</button>` : ''}
+        </div>
+      `;
+    }
+
+    function updateSlotMeta(slotId, key, val) {
+      if (!state.slotMeta[slotId]) state.slotMeta[slotId] = {};
+      state.slotMeta[slotId][key] = val;
+      persistState();
+    }
+
+    function pickZip(slotId) {
+      if (!Native) {
+        showToast('Нативный ZIP доступен в Android APK');
+        return;
+      }
+      const wrap = document.getElementById('prog-wrap-' + slotId);
+      if (wrap) wrap.classList.add('visible');
+      Native.pickAndImportZip(slotId);
+    }
+
+    window.onZipCancelled = function(slotId) {
+      const wrap = document.getElementById('prog-wrap-' + slotId);
+      if (wrap) wrap.classList.remove('visible');
+    };
+
+    window.onZipProgress = function(data) {
+      const wrap = document.getElementById('prog-wrap-' + data.slotId);
+      const fill = document.getElementById('prog-fill-' + data.slotId);
+      const lbl = document.getElementById('prog-label-' + data.slotId);
+      if (wrap) wrap.classList.add('visible');
+      if (fill) fill.style.width = data.percent + '%';
+      if (lbl) lbl.textContent = `${data.percent}% — ${data.fileName}`;
+    };
+
+    window.onZipComplete = function(res) {
+      const wrap = document.getElementById('prog-wrap-' + res.slotId);
+      if (wrap) wrap.classList.remove('visible');
+      if (res.ok) {
+        if (!state.slotMeta[res.slotId]) state.slotMeta[res.slotId] = {};
+        state.slotMeta[res.slotId].rawWarn = res.rawSourcesDetected ? res.rawSourcesHint : '';
+        persistState();
+        refreshSlotsInfo();
+        showToast(res.rawSourcesDetected ? '⚠️ Загружены исходники без dist/' : `✅ Распаковано файлов: ${res.fileCount}`);
+      } else {
+        showToast('❌ Ошибка ZIP: ' + (res.error || 'неизвестно'));
+      }
+    };
+
+    function deleteSlotBuild(slotId) {
+      if (Native) Native.deleteSlot(slotId);
+      if (state.slotMeta[slotId]) state.slotMeta[slotId].rawWarn = '';
+      persistState();
+      refreshSlotsInfo();
+      showToast('Слот очищен');
+    }
+
+    function refreshOfficialCache() {
+      if (!Native) return;
+      document.getElementById('official-progress-wrap').classList.add('visible');
+      document.getElementById('official-progress-fill').style.width = '8%';
+      Native.cacheOfficialGame();
+    }
+
+    window.onOfficialCacheProgress = function(pct, file) {
+      document.getElementById('official-progress-wrap').classList.add('visible');
+      document.getElementById('official-progress-fill').style.width = pct + '%';
+      document.getElementById('official-progress-label').textContent = `${pct}% — ${file}`;
+    };
+
+    window.onOfficialCacheComplete = function(res) {
+      document.getElementById('official-progress-wrap').classList.remove('visible');
+      if (res.ok) {
+        refreshSlotsInfo();
+        showToast(`✅ Кэш обновлён (${formatBytes(res.sizeBytes)})`);
+      } else {
+        showToast('❌ Ошибка кэша: ' + res.error);
+      }
+    };
+
+    function launchSlot(slotId) {
+      if (slotId !== 'official' && state.slotMeta[slotId] && state.slotMeta[slotId].rawWarn) {
+        showToast('⚠️ Внимание: в слоте сырые исходники без dist/');
+      }
+      state.activeGameSlot = slotId;
+      state.liveSiteContext = null;
+      if (!Native) {
+        window.open('https://toniov2.github.io/cowball/', '_blank');
+        return;
+      }
+      document.getElementById('booster-slot-label').textContent = 'Слот: ' + slotId + ' • Пресет: ' + state.preset.toUpperCase();
+      Native.launchGame(slotId, JSON.stringify({
+        preset: state.preset,
+        uiScale: state.uiScale,
+        haptics: state.haptics,
+        gamepad: state.gamepad,
+        dprScale: state.dprScale,
+        fpsLimit: state.fpsLimit,
+        antialias: state.antialias,
+        hapticStrength: state.hapticStrength,
+        muteAudio: state.muteAudio,
+        autoCrashBanner: state.autoCrashBanner,
+        backGuard: state.backGuard,
+        autoFadeHud: state.autoFadeHud
+      }));
+    }
+
+    function returnToPausedMatch() {
+      document.getElementById('return-match-btn').style.display = 'none';
+      if (Native) Native.closeBoosterOverlay();
+    }
+
+    function openSlotInIde(slotId) {
+      switchTab('ide');
+      const sel = document.getElementById('ide-slot-select');
+      sel.value = slotId;
+      loadSlotFiles(slotId);
+    }
+
+    async function fetchGithubCommits() {
+      if (state.autoCheckGithub === false) {
+        document.getElementById('gh-latest-label').textContent = 'GitHub: автопроверка выкл.';
+        return;
+      }
+      try {
+        const res = await fetch('https://api.github.com/repos/toniov2/cowball/commits?per_page=5');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const commits = await res.json();
+        if (Array.isArray(commits) && commits.length > 0) {
+          const latest = commits[0];
+          const msg = (latest.commit && latest.commit.message || '').split('\n')[0];
+          const shortSha = (latest.sha || '').slice(0, 7);
+          document.getElementById('gh-latest-label').textContent = `${shortSha}: ${msg}`;
+
+          const seenSha = localStorage.getItem('cowball_seen_sha');
+          if (!seenSha) {
+            localStorage.setItem('cowball_seen_sha', latest.sha);
+          } else if (seenSha !== latest.sha) {
+            document.getElementById('gh-update-badge').style.display = 'inline-block';
+          }
+
+          const listEl = document.getElementById('github-commits-list');
+          listEl.innerHTML = commits.map(c => {
+            const dt = new Date(c.commit.author.date).toLocaleString('ru-RU');
+            return `<div style="padding:11px;border-radius:14px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);">
+              <div style="display:flex;justify-content:space-between;color:var(--md-primary);font-weight:700;">
+                <span>${escapeHtml(c.sha.slice(0, 7))}</span>
+                <span style="color:var(--md-on-surface-variant);font-weight:400;">${dt}</span>
+              </div>
+              <div style="margin-top:4px;color:var(--md-on-surface);">${escapeHtml(c.commit.message)}</div>
+            </div>`;
+          }).join('');
+          listEl.dataset.latestSha = latest.sha;
+        }
+      } catch (err) {
+        document.getElementById('gh-latest-label').textContent = 'GitHub: офлайн';
+      }
+    }
+
+    function openGithubModal() {
+      const listEl = document.getElementById('github-commits-list');
+      if (listEl.dataset.latestSha) {
+        localStorage.setItem('cowball_seen_sha', listEl.dataset.latestSha);
+        document.getElementById('gh-update-badge').style.display = 'none';
+      }
+      document.getElementById('modal-github').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // IDE & File Manager
+    function loadSlotFiles(slotId, autoSelectFileHint) {
+      state.ideSlot = slotId;
+      const listEl = document.getElementById('ide-file-list');
+      if (!Native) {
+        listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);">Файловый мост доступен в APK.</div>';
+        return [];
+      }
+      try {
+        const files = JSON.parse(Native.listBuildFiles(slotId));
+        if (!files.length) {
+          listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Загрузите ZIP во вкладке «Хаб».</div>';
+          return [];
+        }
+        const textExts = ['.html', '.htm', '.js', '.mjs', '.css', '.json', '.glsl', '.vert', '.frag', '.txt', '.md'];
+        listEl.innerHTML = files.map(f => {
+          const isText = textExts.some(ext => f.name.toLowerCase().endsWith(ext));
+          return `<div class="file-item ${state.ideFile === f.path ? 'active' : ''}" onclick="${isText ? `openFileInEditor('${escapeAttr(f.path)}')` : `showToast('Бинарный файл (${formatBytes(f.size)})')`}">
+            <span class="file-name">${isText ? '📄' : '📦'} ${escapeHtml(f.path)}</span>
+            <span style="font-size:9.5px;opacity:0.78;">${f.hasBackup ? 'BAK • ' : ''}${formatBytes(f.size)}</span>
+          </div>`;
+        }).join('');
+
+        if (autoSelectFileHint) {
+          const match = files.find(f => autoSelectFileHint.includes(f.path) || autoSelectFileHint.endsWith(f.name))
+            || files.find(f => f.name.endsWith('.js') || f.name.endsWith('.mjs'))
+            || files.find(f => f.name === 'index.html');
+          if (match) {
+            openFileInEditor(match.path);
+          }
+        }
+        return files;
+      } catch (e) {
+        showToast('Ошибка списка файлов');
+        return [];
+      }
+    }
+
+    function openFileInEditor(relPath) {
+      if (!Native) return;
+      try {
+        const res = JSON.parse(Native.readBuildFile(state.ideSlot, relPath));
+        if (!res.ok) {
+          showToast('Ошибка: ' + res.error);
+          return;
+        }
+        state.ideFile = relPath;
+        state.ideOriginalContent = res.content;
+        setDirty(false);
+        document.getElementById('ide-current-file').textContent = `${state.ideSlot}/${relPath}`;
+        const ta = document.getElementById('code-textarea');
+        ta.value = res.content;
+        syncLineNumbers();
+        updateCursorPos();
+        loadSlotFiles(state.ideSlot);
+      } catch (e) {
+        showToast('Не удалось открыть файл');
+      }
+    }
+
+    function setDirty(isDirty) {
+      state.ideDirty = isDirty;
+      document.getElementById('ide-dirty-dot').classList.toggle('visible', isDirty);
+    }
+
+    function onEditorInput() {
+      const ta = document.getElementById('code-textarea');
+      setDirty(ta.value !== state.ideOriginalContent);
+      syncLineNumbers();
+      updateCursorPos();
+    }
+
+    function updateCursorPos() {
+      const ta = document.getElementById('code-textarea');
+      const pos = ta.selectionStart || 0;
+      const before = ta.value.slice(0, pos);
+      const lines = before.split('\n');
+      const line = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      document.getElementById('cursor-status').textContent = `Стр ${line}, Кол ${col}`;
+    }
+
+    function syncLineNumbers() {
+      const ta = document.getElementById('code-textarea');
+      const lines = ta.value.split('\n').length;
+      let out = '';
+      for (let i = 1; i <= lines; i++) out += i + '\n';
+      document.getElementById('line-gutter').textContent = out;
+    }
+
+    function syncGutterScroll() {
+      const ta = document.getElementById('code-textarea');
+      document.getElementById('line-gutter').scrollTop = ta.scrollTop;
+    }
+
+    function insertSym(sym) {
+      const ta = document.getElementById('code-textarea');
+      const start = ta.selectionStart || 0;
+      const end = ta.selectionEnd || 0;
+      const val = ta.value;
+      ta.value = val.slice(0, start) + sym + val.slice(end);
+      const nextPos = start + sym.length;
+      ta.focus();
+      ta.setSelectionRange(nextPos, nextPos);
+      onEditorInput();
+    }
+
+    function formatJsonCode() {
+      const ta = document.getElementById('code-textarea');
+      if (!ta.value.trim()) return;
+      try {
+        const obj = JSON.parse(ta.value);
+        ta.value = JSON.stringify(obj, null, 2);
+        onEditorInput();
+        showToast('JSON отформатирован');
+      } catch (e) {
+        showToast('Текущий код не является JSON');
+      }
+    }
+
+    function findInCode() {
+      const q = document.getElementById('ide-search-input').value;
+      const ta = document.getElementById('code-textarea');
+      if (!q) return;
+      const from = (ta.selectionEnd || 0);
+      let idx = ta.value.indexOf(q, from);
+      if (idx === -1) idx = ta.value.indexOf(q, 0);
+      if (idx !== -1) {
+        ta.focus();
+        ta.setSelectionRange(idx, idx + q.length);
+        const line = ta.value.slice(0, idx).split('\n').length;
+        ta.scrollTop = Math.max(0, (line - 4) * 16.5);
+        syncGutterScroll();
+        updateCursorPos();
+      } else {
+        showToast('Совпадений не найдено');
+      }
+    }
+
+    function saveCurrentFile() {
+      if (!Native || !state.ideFile) {
+        showToast('Сначала выберите файл');
+        return;
+      }
+      const content = document.getElementById('code-textarea').value;
+      const res = JSON.parse(Native.writeBuildFile(state.ideSlot, state.ideFile, content));
+      if (res.ok) {
+        state.ideOriginalContent = content;
+        setDirty(false);
+        loadSlotFiles(state.ideSlot);
+        showToast('💾 Сохранено (бэкап в _backups/)');
+      } else {
+        showToast('❌ ' + res.error);
+      }
+    }
+
+    function restoreCurrentBackup() {
+      if (!Native || !state.ideFile) return;
+      const res = JSON.parse(Native.restoreBackup(state.ideSlot, state.ideFile));
+      if (res.ok) {
+        document.getElementById('code-textarea').value = res.content;
+        state.ideOriginalContent = res.content;
+        setDirty(false);
+        syncLineNumbers();
+        showToast('↩ Откат к рабочей версии выполнен');
+      } else {
+        showToast('⚠️ ' + res.error);
+      }
+    }
+
+    function runCurrentSlotTest() {
+      if (state.ideFile && Native && state.ideDirty) {
+        saveCurrentFile();
+      }
+      document.getElementById('return-match-btn').style.display = 'none';
+      launchSlot(state.ideSlot);
+    }
+
+    // Live Console & Crash Receiver
+    window.onGameLog = function(entry) {
+      state.logs.unshift(entry);
+      if (state.logs.length > 150) state.logs.pop();
+      document.getElementById('log-count').textContent = state.logs.length;
+      const errCount = state.logs.filter(l => l.level === 'error').length;
+      const badge = document.getElementById('rail-err-badge');
+      badge.textContent = errCount > 99 ? '99+' : String(errCount);
+      badge.classList.toggle('visible', errCount > 0);
+      renderConsoleFeed();
+    };
+
+    function setLogFilter(f) {
+      state.logFilter = f;
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderConsoleFeed();
+    }
+
+    function renderConsoleFeed() {
+      const feed = document.getElementById('console-feed');
+      const filtered = state.logs.map((l, idx) => ({ l, idx })).filter(({ l }) => state.logFilter === 'all' || l.level === state.logFilter);
+      feed.innerHTML = filtered.map(({ l, idx }) => `
+        <div class="log-entry ${l.level}">
+          <div style="display:flex;justify-content:space-between;align-items:center;opacity:0.85;margin-bottom:3px;gap:6px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${l.level.toUpperCase()}] ${escapeHtml(l.file)}:${l.line}</span>
+            ${l.level === 'error' ? `<button class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:24px;padding:0 8px;font-size:10px;" onclick="fixSpecificError(${idx})">AI Фикс</button>` : ''}
+          </div>
+          <div>${escapeHtml(l.message)}</div>
+        </div>
+      `).join('') || '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Нет записей для выбранного фильтра.</div>';
+    }
+
+    function clearConsoleLogs() {
+      state.logs = [];
+      document.getElementById('log-count').textContent = '0';
+      document.getElementById('rail-err-badge').classList.remove('visible');
+      renderConsoleFeed();
+    }
+
+    function switchIdeRightTab(which) {
+      document.getElementById('subtab-ai-btn').classList.toggle('active', which === 'ai');
+      document.getElementById('subtab-console-btn').classList.toggle('active', which === 'console');
+      document.getElementById('pane-ai').style.display = which === 'ai' ? 'flex' : 'none';
+      document.getElementById('pane-console').style.display = which === 'console' ? 'flex' : 'none';
+    }
+
+    function fixSpecificError(idx) {
+      switchIdeRightTab('ai');
+      const err = state.logs[idx];
+      if (err && err.file && state.activeGameSlot) {
+        loadSlotFiles(state.activeGameSlot, err.file);
+      }
+      runAiAutoFix(err);
+    }
+
+    // AI Provider Settings & Safe HTTP Client
+    function selectAiProvider(provider) {
+      state.ai.provider = provider;
+      document.querySelectorAll('.provider-btn').forEach(b => b.classList.toggle('active', b.dataset.provider === provider));
+      document.getElementById('custom-endpoint-wrap').style.display = provider === 'custom' ? 'block' : 'none';
+      const cur = (state.ai.model || '').trim();
+      if (provider === 'gemini' && (cur.startsWith('gpt') || cur.startsWith('o3') || cur.startsWith('o4') || cur.includes('/'))) {
+        setModel('gemini-3.6-flash');
+      } else if (provider === 'openai' && (cur.startsWith('gemini') || cur.includes('/'))) {
+        setModel('gpt-5');
+      } else if (provider === 'openrouter' && !cur.includes('/')) {
+        setModel('anthropic/claude-sonnet-4');
+      }
+      renderModelChoices();
+      saveAiConfig();
+    }
+
+    function renderModelChoices() {
+      const prov = state.ai.provider || 'gemini';
+      const curated = MODEL_CATALOG[prov] || [];
+      const fetched = (state.ai.fetchedModels && state.ai.fetchedModels[prov]) || [];
+      const merged = [];
+      const seen = new Set();
+
+      fetched.forEach(id => {
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          merged.push({ id, label: `${id} (API)` });
+        }
+      });
+      curated.forEach(item => {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      });
+
+      const curModel = (document.getElementById('ai-model').value || state.ai.model || '').trim();
+      if (curModel && !seen.has(curModel)) {
+        merged.unshift({ id: curModel, label: `${curModel} (текущая)` });
+      }
+
+      const sel = document.getElementById('ai-model-select');
+      sel.innerHTML = merged.map(m => `<option value="${escapeAttr(m.id)}">${escapeHtml(m.label)}</option>`).join('');
+      sel.value = curModel || (merged[0] && merged[0].id) || '';
+
+      const chipsEl = document.getElementById('ai-model-chips');
+      const chipItems = merged.slice(0, 6);
+      chipsEl.innerHTML = chipItems.map(m => `
+        <button class="m3-btn ${curModel === m.id ? 'm3-btn-filled' : 'm3-btn-tonal'} m3-btn-sm" onclick="setModel('${escapeAttr(m.id)}')">${escapeHtml(m.id)}</button>
+      `).join('');
+    }
+
+    function onSelectModelFromDropdown(val) {
+      if (val) setModel(val);
+    }
+
+    function setModel(m) {
+      document.getElementById('ai-model').value = m;
+      state.ai.model = m;
+      renderModelChoices();
+      saveAiConfig();
+    }
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('ai-api-key');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function pasteApiKey() {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) {
+          document.getElementById('ai-api-key').value = txt.trim();
+          saveAiConfig();
+          showToast('✅ API-ключ вставлен и сохранён');
+        } else {
+          showToast('Буфер обмена пуст');
+        }
+      } catch (e) {
+        document.getElementById('ai-api-key').focus();
+        showToast('Нажмите «Вставить» в поле ввода');
+      }
+    }
+
+    function saveAiConfig() {
+      state.ai.apiKey = document.getElementById('ai-api-key').value.trim();
+      state.ai.model = document.getElementById('ai-model').value.trim() || 'gemini-3.6-flash';
+      state.ai.customUrl = document.getElementById('ai-custom-url').value.trim();
+      persistState();
+    }
+
+    function applyAiConfigToUi() {
+      document.getElementById('ai-api-key').value = state.ai.apiKey || '';
+      document.getElementById('ai-model').value = state.ai.model || 'gemini-3.6-flash';
+      document.getElementById('ai-custom-url').value = state.ai.customUrl || '';
+      selectAiProvider(state.ai.provider || 'gemini');
+    }
+
+    window.onNativeHttpResult = function(res) {
+      const cb = pendingHttpCallbacks[res.reqId];
+      if (cb) {
+        delete pendingHttpCallbacks[res.reqId];
+        cb(res);
+      }
+    };
+
+    async function getJsonSmart(url, headers) {
+      try {
+        const resp = await fetch(url, { method: 'GET', headers: headers || {} });
+        const text = await resp.text();
+        return { status: resp.status, body: text };
+      } catch (fetchErr) {
+        if (!Native || !Native.httpGet) throw fetchErr;
+        return new Promise((resolve, reject) => {
+          const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+          pendingHttpCallbacks[reqId] = (res) => {
+            if (res.error) reject(new Error(res.error));
+            else resolve({ status: res.status, body: res.body });
+          };
+          Native.httpGet(reqId, url, JSON.stringify(headers || {}));
+        });
+      }
+    }
+
+    async function fetchProviderModels() {
+      saveAiConfig();
+      const prov = state.ai.provider || 'gemini';
+      const btn = document.getElementById('btn-fetch-models');
+      const pingEl = document.getElementById('ai-ping-status');
+      btn.disabled = true;
+      btn.textContent = '⏳ Загрузка...';
+      try {
+        let url = '';
+        let headers = {};
+        if (prov === 'gemini') {
+          if (!state.ai.apiKey) throw new Error('Нужен API-ключ или GEMINI_API_KEY в Secrets');
+          url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
+          headers = { 'x-goog-api-key': state.ai.apiKey };
+        } else if (prov === 'openai') {
+          if (!state.ai.apiKey) throw new Error('Введите OpenAI API-ключ');
+          url = 'https://api.openai.com/v1/models';
+          headers = { 'Authorization': 'Bearer ' + state.ai.apiKey };
+        } else if (prov === 'openrouter') {
+          url = 'https://openrouter.ai/api/v1/models';
+          if (state.ai.apiKey) headers = { 'Authorization': 'Bearer ' + state.ai.apiKey };
+        } else {
+          const base = (state.ai.customUrl || '').replace(/\/chat\/completions\/?$/, '');
+          if (!base) throw new Error('Укажите базовый URL Endpoint');
+          url = base + '/models';
+          if (state.ai.apiKey) headers = { 'Authorization': 'Bearer ' + state.ai.apiKey };
+        }
+
+        const res = await getJsonSmart(url, headers);
+        const data = safeJsonParse(res.body);
+        if (res.status < 200 || res.status >= 300 || !data) {
+          throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+        }
+
+        let ids = [];
+        if (prov === 'gemini' && Array.isArray(data.models)) {
+          ids = data.models
+            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+            .map(m => String(m.name || '').replace(/^models\//, ''))
+            .filter(id => id && !id.includes('embedding') && !id.includes('aqa'))
+            .reverse();
+        } else if (Array.isArray(data.data)) {
+          ids = data.data.map(m => m.id).filter(Boolean).slice(0, 40);
+        }
+
+        if (!ids.length) throw new Error('Сервер вернул пустой список моделей');
+        if (!state.ai.fetchedModels) state.ai.fetchedModels = {};
+        state.ai.fetchedModels[prov] = ids;
+        persistState();
+        renderModelChoices();
+        pingEl.textContent = `✅ Загружено моделей с API: ${ids.length}`;
+        pingEl.style.color = 'var(--md-primary)';
+        showToast(`✅ Доступно моделей: ${ids.length}`);
+      } catch (err) {
+        pingEl.textContent = `❌ ${err.message}`;
+        pingEl.style.color = 'var(--md-error)';
+        showToast('❌ ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Загрузить с API';
+      }
+    }
+
+    async function postJsonSmart(url, headers, bodyObj) {
+      const bodyStr = JSON.stringify(bodyObj);
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+          body: bodyStr
+        });
+        const text = await resp.text();
+        return { status: resp.status, body: text };
+      } catch (fetchErr) {
+        if (!Native) throw fetchErr;
+        return new Promise((resolve, reject) => {
+          const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+          pendingHttpCallbacks[reqId] = (res) => {
+            if (res.error) reject(new Error(res.error));
+            else resolve({ status: res.status, body: res.body });
+          };
+          Native.httpPost(reqId, url, JSON.stringify(headers), bodyStr);
+        });
+      }
+    }
+
+    function safeJsonParse(rawText) {
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function callAiModel(systemPrompt, userPrompt) {
+      saveAiConfig();
+      if (!state.ai.apiKey) throw new Error('Добавьте GEMINI_API_KEY в Secrets или введите ключ во вкладке «AI API»');
+      const model = state.ai.model;
+
+      if (state.ai.provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await postJsonSmart(url, { 'x-goog-api-key': state.ai.apiKey }, {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.25 }
+        });
+        const data = safeJsonParse(res.body);
+        if (res.status < 200 || res.status >= 300 || !data) {
+          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 120)}`));
+        }
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else {
+        let url = 'https://api.openai.com/v1/chat/completions';
+        const headers = { 'Authorization': 'Bearer ' + state.ai.apiKey };
+        if (state.ai.provider === 'openrouter') {
+          url = 'https://openrouter.ai/api/v1/chat/completions';
+          headers['HTTP-Referer'] = 'https://toniov2.github.io/cowball/';
+          headers['X-Title'] = 'Cowball 27 Android Hub';
+        } else if (state.ai.provider === 'custom') {
+          url = state.ai.customUrl;
+          if (!url) throw new Error('Укажите URL кастомного Endpoint');
+        }
+        const res = await postJsonSmart(url, headers, {
+          model: model,
+          temperature: 0.25,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        });
+        const data = safeJsonParse(res.body);
+        if (res.status < 200 || res.status >= 300 || !data) {
+          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 120)}`));
+        }
+        return data.choices?.[0]?.message?.content || '';
+      }
+    }
+
+    async function testAiConnection() {
+      const statusEl = document.getElementById('ai-ping-status');
+      statusEl.textContent = '⏳ Пинг API...';
+      statusEl.style.color = 'var(--md-warn)';
+      const t0 = performance.now();
+      try {
+        const reply = await callAiModel('Reply with OK only.', 'Ping');
+        const ms = Math.round(performance.now() - t0);
+        statusEl.textContent = `✅ Подключено (${ms} мс) — ${reply.slice(0, 30)}`;
+        statusEl.style.color = 'var(--md-primary)';
+      } catch (err) {
+        statusEl.textContent = `❌ Ошибка: ${err.message}`;
+        statusEl.style.color = 'var(--md-error)';
+      }
+    }
+
+    function extractCodeBlock(text) {
+      const m = text.match(/```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/);
+      return m ? m[1] : null;
+    }
+
+    async function runAiAutoFix(explicitErr) {
+      const outBox = document.getElementById('ai-response-box');
+      const applyBar = document.getElementById('ai-apply-bar');
+      applyBar.style.display = 'none';
+      state.lastAiPatch = null;
+
+      const errObj = explicitErr || state.logs.find(l => l.level === 'error') || state.logs[0];
+      const code = document.getElementById('code-textarea').value;
+      const siteCtx = state.liveSiteContext;
+      if (!code && !errObj && !siteCtx) {
+        outBox.innerHTML = '<div style="color:var(--md-warn);">Откройте файл кода слева или дождитесь ошибки из игры.</div>';
+        return;
+      }
+
+      outBox.innerHTML = '<div style="color:var(--md-primary);">⏳ AI анализирует ошибку и код сайта/игры...</div>';
+      const sys = 'Ты ведущий разработчик Three.js и WebGL сайтов/игр. Отвечай строго на русском языке. Кратко объясни причину ошибки (2-3 предложения) и если передан код файла, верни ПОЛНЫЙ исправленный код файла внутри одного блока ```js ... ``` (или ```html ... ```).';
+      const siteInfo = siteCtx ? `\nURL сайта: ${siteCtx.url || ''}\nСкрипты: ${(siteCtx.scripts || []).join(', ')}\nHTML фрагмент:\n${(siteCtx.htmlSnippet || '').slice(0, 4000)}` : '';
+      const usr = `Файл: ${state.ideFile || 'не выбран'}\nПоследняя ошибка: ${errObj ? `${errObj.message} (${errObj.file}:${errObj.line})` : 'проверка сайта/кода'}${siteInfo}\n\nКод файла (до 14000 символов):\n${code.slice(0, 14000)}`;
+
+      try {
+        const reply = await callAiModel(sys, usr);
+        renderAiReplyWithPatch(reply, code);
+      } catch (err) {
+        outBox.innerHTML = `<div style="color:var(--md-error);">❌ ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function sendAiChat() {
+      const inp = document.getElementById('ai-chat-input');
+      const prompt = inp.value.trim();
+      if (!prompt) return;
+      inp.value = '';
+
+      const outBox = document.getElementById('ai-response-box');
+      const applyBar = document.getElementById('ai-apply-bar');
+      applyBar.style.display = 'none';
+      state.lastAiPatch = null;
+
+      const code = document.getElementById('code-textarea').value;
+      outBox.innerHTML = '<div style="color:var(--md-primary);">⏳ AI подбирает параметры и готовит патч...</div>';
+
+      const sys = 'Ты старший разработчик Three.js игры Cowball. Отвечай на русском. Объясни, какие параметры/строки нужно изменить, и верни ПОЛНЫЙ обновлённый код открытого файла в одном блоке ```...```.';
+      const usr = `Запрос пользователя: ${prompt}\nОткрытый файл: ${state.ideFile || 'не выбран'}\nКод:\n${code.slice(0, 15000)}`;
+
+      try {
+        const reply = await callAiModel(sys, usr);
+        renderAiReplyWithPatch(reply, code);
+      } catch (err) {
+        outBox.innerHTML = `<div style="color:var(--md-error);">❌ ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderAiReplyWithPatch(reply, originalCode) {
+      const outBox = document.getElementById('ai-response-box');
+      const applyBar = document.getElementById('ai-apply-bar');
+      const patchedCode = extractCodeBlock(reply);
+      const explanation = reply.replace(/```[\s\S]*?```/g, '').trim();
+
+      let diffHtml = '';
+      if (patchedCode && state.ideFile) {
+        state.lastAiPatch = patchedCode;
+        applyBar.style.display = 'flex';
+        const previewLines = buildMiniDiff(originalCode, patchedCode);
+        diffHtml = `<div class="ai-diff">${escapeHtml(previewLines)}</div>`;
+      }
+      outBox.innerHTML = `<div>${escapeHtml(explanation || 'Патч готов!')}</div>${diffHtml}`;
+    }
+
+    function buildMiniDiff(oldTxt, newTxt) {
+      const a = oldTxt.split('\n');
+      const b = newTxt.split('\n');
+      const diffs = [];
+      const maxLen = Math.max(a.length, b.length);
+      for (let i = 0; i < maxLen && diffs.length < 30; i++) {
+        if (a[i] !== b[i]) {
+          if (a[i] !== undefined) diffs.push(`- ${i + 1}: ${a[i]}`);
+          if (b[i] !== undefined) diffs.push(`+ ${i + 1}: ${b[i]}`);
+        }
+      }
+      return diffs.length ? diffs.join('\n') : 'Изменения готовы к применению.';
+    }
+
+    function applyAiPatchAndRun() {
+      if (!state.lastAiPatch || !state.ideFile) return;
+      document.getElementById('code-textarea').value = state.lastAiPatch;
+      onEditorInput();
+      saveCurrentFile();
+      document.getElementById('ai-apply-bar').style.display = 'none';
+      document.getElementById('return-match-btn').style.display = 'none';
+      launchSlot(state.ideSlot);
+    }
+
+    window.onLiveSiteContext = function(rawStr) {
+      try {
+        state.liveSiteContext = typeof rawStr === 'string' ? JSON.parse(rawStr) : rawStr;
+      } catch (_) {
+        state.liveSiteContext = null;
+      }
+    };
+
+    // Game Booster Overlay Logic
+    window.onOpenGameBooster = function(initialTab, slotId) {
+      const targetSlot = slotId || state.activeGameSlot || 'slot_a';
+      state.activeGameSlot = targetSlot;
+
+      if (initialTab === 'ide') {
+        document.body.classList.remove('booster-mode');
+        document.getElementById('return-match-btn').style.display = 'inline-flex';
+        switchTab('ide');
+        document.getElementById('ide-slot-select').value = targetSlot;
+        const latestErr = state.logs.find(l => l.level === 'error');
+        loadSlotFiles(targetSlot, latestErr ? latestErr.file : 'index.html');
+        switchIdeRightTab('ai');
+        if (state.ai.apiKey && (latestErr || state.liveSiteContext)) {
+          runAiAutoFix(latestErr);
+        } else if (!state.ai.apiKey) {
+          document.getElementById('ai-response-box').innerHTML = '<div style="color:var(--md-warn);">🔑 Добавьте <b>GEMINI_API_KEY</b> в Secrets или вставьте ключ во вкладке <b>AI API</b>.</div>';
+        }
+        return;
+      }
+
+      state.exitConfirmPending = false;
+      document.getElementById('booster-exit-btn').textContent = '🏠 В главное меню';
+      document.body.classList.add('booster-mode');
+      updateBoosterTelemetry();
+      clearInterval(state.boosterTeleTimer);
+      state.boosterTeleTimer = setInterval(updateBoosterTelemetry, 1000);
+    };
+
+    window.onCloseGameBooster = function() {
+      clearInterval(state.boosterTeleTimer);
+      document.body.classList.remove('booster-mode');
+      document.getElementById('return-match-btn').style.display = 'none';
+    };
+
+    window.onReturnedToHub = function() {
+      clearInterval(state.boosterTeleTimer);
+      document.body.classList.remove('booster-mode');
+      document.getElementById('return-match-btn').style.display = 'none';
+      state.activeGameSlot = null;
+      refreshSlotsInfo();
+    };
+
+    window.onBoosterTelemetry = function(fps, frameMs) {
+      document.getElementById('tele-fps').textContent = fps;
+      state.fpsHistory.push(fps);
+      if (state.fpsHistory.length > 48) state.fpsHistory.shift();
+      drawSparkline();
+    };
+
+    function updateBoosterTelemetry() {
+      if (!Native) return;
+      try {
+        const t = JSON.parse(Native.getTelemetry());
+        document.getElementById('tele-fps').textContent = t.fps;
+        document.getElementById('tele-ram').textContent = t.appRamMb + ' MB';
+        document.getElementById('tele-temp').textContent = t.batteryTempC.toFixed(1) + '°C';
+        const mm = String(Math.floor(t.sessionSec / 60)).padStart(2, '0');
+        const ss = String(t.sessionSec % 60).padStart(2, '0');
+        document.getElementById('tele-time').textContent = `${mm}:${ss}`;
+        state.fpsHistory.push(t.fps);
+        if (state.fpsHistory.length > 48) state.fpsHistory.shift();
+        drawSparkline();
+      } catch (_) {}
+    }
+
+    function drawSparkline() {
+      const canvas = document.getElementById('fps-sparkline');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      if (state.fpsHistory.length < 2) return;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim() || '#3DDC84';
+      ctx.beginPath();
+      state.fpsHistory.forEach((fps, i) => {
+        const x = (i / (state.fpsHistory.length - 1)) * w;
+        const y = h - Math.min(1, fps / 120) * (h - 10) - 5;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fill();
+    }
+
+    function closeBooster() {
+      if (Native) Native.closeBoosterOverlay();
+    }
+
+    function boosterClearRam() {
+      if (Native) Native.clearRam();
+      updateBoosterTelemetry();
+      showToast('🧹 Кэш и RAM очищены');
+    }
+
+    function boosterScreenshot() {
+      if (Native) Native.takeScreenshot();
+    }
+
+    function boosterOpenIde() {
+      clearInterval(state.boosterTeleTimer);
+      document.body.classList.remove('booster-mode');
+      document.getElementById('return-match-btn').style.display = 'inline-flex';
+      if (Native && Native.enterIdeFromBooster) Native.enterIdeFromBooster();
+      switchTab('ide');
+      const slot = state.activeGameSlot || 'slot_a';
+      document.getElementById('ide-slot-select').value = slot;
+      const latestErr = state.logs.find(l => l.level === 'error');
+      loadSlotFiles(slot, latestErr ? latestErr.file : 'index.html');
+      switchIdeRightTab('console');
+    }
+
+    function boosterRestart() {
+      if (Native) Native.restartGame();
+    }
+
+    function boosterExitHub() {
+      const btn = document.getElementById('booster-exit-btn');
+      if (!state.exitConfirmPending) {
+        state.exitConfirmPending = true;
+        btn.textContent = '⚠️ Нажмите ещё раз для выхода';
+        setTimeout(() => {
+          state.exitConfirmPending = false;
+          btn.textContent = '🏠 В главное меню';
+        }, 2500);
+        return;
+      }
+      if (Native) Native.exitToHub();
+    }
+
+    // Gamepad Tester
+    function openGamepadTester() {
+      document.getElementById('modal-gamepad').classList.add('open');
+      if (Native) Native.setGamepadTesterActive(true);
+      const poll = () => {
+        const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const gp of gps) {
+          if (gp) {
+            const pressed = gp.buttons.map((b, i) => b.pressed ? `B${i}` : null).filter(Boolean);
+            const axes = gp.axes.map(a => a.toFixed(2)).join(', ');
+            document.getElementById('gamepad-status').textContent = `Подключён: ${gp.id}`;
+            if (pressed.length) {
+              document.getElementById('gamepad-log').textContent = `Кнопки: ${pressed.join(' + ')}\nОси: [${axes}]`;
+            }
+          }
+        }
+        state.gamepadLoopId = requestAnimationFrame(poll);
+      };
+      poll();
+    }
+
+    function closeGamepadTester() {
+      cancelAnimationFrame(state.gamepadLoopId);
+      if (Native) Native.setGamepadTesterActive(false);
+      closeModal('modal-gamepad');
+    }
+
+    window.onNativeGamepadEvent = function(ev) {
+      document.getElementById('gamepad-status').textContent = `Устройство: ${ev.deviceName}`;
+      const log = document.getElementById('gamepad-log');
+      if (ev.type === 'axis') {
+        log.textContent = `Стики: L(${ev.lx.toFixed(2)}, ${ev.ly.toFixed(2)}) R(${ev.rx.toFixed(2)}, ${ev.ry.toFixed(2)})`;
+      } else {
+        log.textContent = `${ev.type.toUpperCase()}: ${ev.keyName} (code ${ev.keyCode})`;
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      detectHardwareInfo();
+      loadSavedState();
+      refreshSlotsInfo();
+      fetchGithubCommits();
+    });
+  </script>
+</body>
+</html>

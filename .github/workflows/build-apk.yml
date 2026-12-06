@@ -1,0 +1,89 @@
+name: Build Cowball 27 Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor 6 dependencies
+        run: npm install
+
+      - name: Initialize Capacitor Android platform
+        run: |
+          rm -rf android
+          npx cap add android
+
+      - name: Configure Kotlin, WebKit 1.11.0 & native Cowball sources
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root_gradle = Path("android/build.gradle")
+          root_text = root_gradle.read_text()
+          if "kotlin-gradle-plugin" not in root_text:
+              root_text = root_text.replace(
+                  "dependencies {",
+                  "dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'"
+              )
+              root_gradle.write_text(root_text)
+
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          if "kotlin-android" not in app_text:
+              app_text = app_text.replace(
+                  "apply plugin: 'com.android.application'",
+                  "apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'"
+              )
+          if "androidx.webkit:webkit:1.11.0" not in app_text:
+              app_text = app_text.replace(
+                  "dependencies {",
+                  "dependencies {\n    implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'"
+              )
+          if "kotlinOptions" not in app_text:
+              app_text = app_text.replace(
+                  "android {",
+                  "android {\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = '17'\n    }"
+              )
+          app_gradle.write_text(app_text)
+          PY
+
+          cp android_src/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          rm -f android/app/src/main/java/com/cowball/gamehub/MainActivity.java
+          mkdir -p android/app/src/main/java/com/cowball/gamehub
+          cp android_src/MainActivity.kt android/app/src/main/java/com/cowball/gamehub/MainActivity.kt
+          mkdir -p android/app/src/main/res/drawable
+          cp android_src/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable/ic_launcher_background.xml
+          cp android_src/res/drawable/ic_launcher_foreground.xml android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Cowball-GameHub.apk
+
+      - name: Upload Cowball-GameHub.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cowball-GameHub.apk
+          path: Cowball-GameHub.apk
