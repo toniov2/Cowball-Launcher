@@ -1,0 +1,53 @@
+name: "🐛 Сообщить об ошибке (Bug Report)"
+description: "Помогите исправить баг в Cowball 27 Hub, графике WebGL2 или AI-отладчике"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт! Пожалуйста, не прикрепляйте в поля свои реальные API-ключи.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание проблемы
+      description: Что именно пошло не так и что должно было произойти?
+      placeholder: "Например: просадка FPS в режиме Кибер или ошибка при импорте ZIP..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Режим работы
+      options:
+        - "Простой режим (по умолчанию)"
+        - "Режим разработчика (IDE / AI)"
+        - "Game Booster поверх игры"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Устройство и версия Android
+      placeholder: "Например: Pixel 8 / Android 15 (120 Hz)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для воспроизведения
+      placeholder: |
+        1. Открыть вкладку '...'
+        2. Нажать на '...'
+        3. Увидеть ошибку...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи консоли или телеметрия (если есть)
+      description: Можно скопировать из вкладки IDE → Консоль или из карточки скриншота.
+      render: text

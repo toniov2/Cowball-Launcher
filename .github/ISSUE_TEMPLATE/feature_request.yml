@@ -1,0 +1,30 @@
+name: "✨ Предложить идею (Feature Request)"
+description: "Предложите новую функцию для хаба, графики WebGL2 или интерфейса"
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: В чём суть идеи?
+      description: Опишите, какую задачу должна решать новая функция.
+      placeholder: "Например: добавить настройку мёртвых зон геймпада или новую тему..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target-audience
+    attributes:
+      label: Для какого режима эта функция?
+      options:
+        - "Простой режим (для всех игроков)"
+        - "Режим разработчика (IDE / AI / Профи-настройки)"
+        - "Оба режима"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Дополнительные детали или макеты
+      description: Любые уточнения, примеры UI или сценарии использования.
