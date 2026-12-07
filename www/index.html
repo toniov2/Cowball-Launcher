@@ -338,13 +338,13 @@
       flex-shrink: 0;
     }
 
-    /* Pages */
+    /* Pages & Smooth Material 3 Expressive Motion */
     .tab-page {
       display: none;
       flex: 1;
       min-height: 0;
       gap: 12px;
-      animation: fadeSlide 0.18s ease;
+      animation: fadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .tab-page.active {
@@ -352,20 +352,51 @@
     }
 
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(8px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes aiShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
     .m3-card {
-      background: var(--md-surface-container);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%), var(--md-surface-container);
       border: 1px solid var(--md-outline-variant);
       border-radius: var(--md-shape-xl);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 6px 20px rgba(0, 0, 0, 0.22);
+      transition: border-color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
     }
 
     .m3-card-elevated {
       background: linear-gradient(155deg, var(--md-surface-container-high) 0%, var(--md-surface-container) 100%);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    .rail-pill {
+      transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    }
+
+    .rail-dest.active .rail-pill {
+      transform: scale(1.04);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
     /* Hub Grid — scrollable & never clips card buttons */
@@ -388,6 +419,10 @@
       justify-content: space-between;
       gap: 8px;
       min-width: 0;
+    }
+
+    .slot-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
     }
 
     .slot-head {
@@ -1054,28 +1089,231 @@
       color: var(--md-warn);
     }
 
-    .ai-output {
+    .repo-pull-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .ai-quick-row {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .ai-live-banner {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: var(--md-shape-md);
+      background: linear-gradient(135deg, var(--md-surface-container-high), var(--md-surface-container-low));
+      border: 1px solid var(--md-primary);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+      animation: msgIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ai-live-banner.visible {
+      display: flex;
+    }
+
+    .ai-live-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ai-live-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--md-primary);
+      min-width: 0;
+    }
+
+    .ai-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--md-primary);
+      animation: pulseDot 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .ai-live-timer {
+      font-family: monospace;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      flex-shrink: 0;
+    }
+
+    .ai-shimmer-track {
+      height: 4px;
+      border-radius: var(--md-shape-full);
+      background: var(--md-surface-container-highest);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ai-shimmer-bar {
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: var(--md-shape-full);
+      background: linear-gradient(90deg, transparent, var(--md-primary), transparent);
+      animation: aiShimmer 1.25s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .ai-steps-log {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 74px;
+      overflow-y: auto;
+      font-size: 10.5px;
+      color: var(--md-on-surface-variant);
+    }
+
+    .ai-step-line {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      line-height: 1.35;
+    }
+
+    .ai-step-line.current {
+      color: var(--md-on-surface);
+      font-weight: 600;
+    }
+
+    .ai-chat-feed {
       flex: 1;
       overflow-y: auto;
       background: var(--md-surface-dim);
       border: 1px solid var(--md-outline-variant);
       border-radius: var(--md-shape-md);
-      padding: 10px;
-      font-size: 12px;
-      line-height: 1.5;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11.5px;
+      line-height: 1.48;
       color: var(--md-on-surface);
       user-select: text;
     }
 
-    .ai-diff {
-      margin-top: 8px;
-      padding: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--md-outline);
-      border-radius: 10px;
+    .ai-msg {
+      padding: 9px 11px;
+      border-radius: 14px;
+      animation: msgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      word-break: break-word;
+    }
+
+    .ai-msg.user {
+      align-self: flex-end;
+      max-width: 88%;
+      background: var(--md-primary-container);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--md-on-surface);
+    }
+
+    .ai-msg.assistant {
+      align-self: stretch;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .ai-msg.error {
+      align-self: stretch;
+      background: var(--md-error-container);
+      border: 1px solid rgba(255, 180, 171, 0.3);
+      color: var(--md-error);
+    }
+
+    .ai-msg-meta {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ai-msg code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
       font-family: monospace;
       font-size: 10.5px;
-      max-height: 130px;
+      color: var(--md-primary);
+    }
+
+    .ai-patch-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 165px;
+      padding: 8px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-primary);
+      flex-shrink: 0;
+      animation: msgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ai-patch-panel.visible {
+      display: flex;
+    }
+
+    .ai-patch-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+    }
+
+    .ai-patch-card {
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      font-size: 10.5px;
+    }
+
+    .ai-patch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ai-diff {
+      margin-top: 5px;
+      padding: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 10px;
+      max-height: 85px;
       overflow: auto;
       white-space: pre;
     }
@@ -1170,6 +1408,7 @@
       border: 1px solid var(--md-outline);
       border-radius: var(--md-shape-xl);
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .telemetry-grid {
@@ -1239,6 +1478,7 @@
       background: var(--md-surface-container-highest);
       border: 1px solid var(--md-outline);
       border-radius: var(--md-shape-xl);
+      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .m3-snackbar {
@@ -1421,13 +1661,26 @@
       <!-- TAB 2: IDE & AI DEBUGGER -->
       <section id="tab-ide" class="tab-page">
         <aside class="m3-card ide-files-card">
-          <div class="m3-overline">📂 Файлы слота</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span class="m3-overline">📂 Проект</span>
+            <span id="ide-file-count" style="font-size:10px;color:var(--md-on-surface-variant);font-weight:700;">0 ф.</span>
+          </div>
           <select class="m3-select" id="ide-slot-select" onchange="loadSlotFiles(this.value)">
-            <option value="slot_a">Слот A (ZIP)</option>
-            <option value="slot_b">Слот B (ZIP)</option>
-            <option value="slot_c">Слот C (ZIP)</option>
+            <option value="slot_a">Слот A (Репо / ZIP)</option>
+            <option value="slot_b">Слот B (Репо / ZIP)</option>
+            <option value="slot_c">Слот C (Репо / ZIP)</option>
             <option value="official">Слот 1 (Official Кэш)</option>
           </select>
+
+          <div class="repo-pull-box">
+            <input class="m3-input" id="ide-repo-input" value="toniov2/cowball" placeholder="owner/repo" style="padding:5px 8px;font-size:11px;" />
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" style="width:100%;" onclick="downloadGithubRepoFromIde()">📥 Скачать файлы репо</button>
+            <div class="m3-progress-wrap" id="ide-repo-prog-wrap">
+              <div class="m3-linear-track"><div class="m3-linear-indicator" id="ide-repo-prog-fill"></div></div>
+              <div class="m3-progress-text" id="ide-repo-prog-label">Загрузка репозитория...</div>
+            </div>
+          </div>
+
           <div class="file-list" id="ide-file-list">
             <div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Нет файлов в слоте.</div>
           </div>
@@ -1438,7 +1691,7 @@
             <span id="ide-current-file" style="font-size:12px;font-weight:700;color:var(--md-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Файл не выбран</span>
             <span class="dirty-dot" id="ide-dirty-dot">● Изменён</span>
             <div style="flex:1;"></div>
-            <input class="m3-input" id="ide-search-input" placeholder="Поиск..." style="width:110px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
+            <input class="m3-input" id="ide-search-input" placeholder="Поиск..." style="width:105px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="findInCode()">Найти</button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="formatJsonCode()" title="Форматировать JSON">{ } JSON</button>
             <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()">💾 Сохр.</button>
@@ -1460,7 +1713,7 @@
 
           <div class="code-box">
             <div class="line-gutter" id="line-gutter">1</div>
-            <textarea id="code-textarea" spellcheck="false" oninput="onEditorInput()" onkeyup="updateCursorPos()" onclick="updateCursorPos()" onscroll="syncGutterScroll()" placeholder="Выберите текстовый файл (.html, .js, .css, .json) слева для редактирования..."></textarea>
+            <textarea id="code-textarea" spellcheck="false" oninput="onEditorInput()" onkeyup="updateCursorPos()" onclick="updateCursorPos()" onscroll="syncGutterScroll()" placeholder="Выберите файл (.ts, .js, .html, .css, .json, .glsl) слева или скачайте репозиторий GitHub..."></textarea>
           </div>
 
           <div class="editor-statusbar">
@@ -1471,21 +1724,54 @@
 
         <div class="m3-card ide-ai-card">
           <div class="m3-segmented">
-            <button class="m3-seg-btn active" id="subtab-ai-btn" onclick="switchIdeRightTab('ai')">✨ AI-Отладчик</button>
+            <button class="m3-seg-btn active" id="subtab-ai-btn" onclick="switchIdeRightTab('ai')">✨ AI-Агент</button>
             <button class="m3-seg-btn" id="subtab-console-btn" onclick="switchIdeRightTab('console')">📟 Консоль (<span id="log-count">0</span>)</button>
           </div>
 
-          <div id="pane-ai" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;">
-            <button class="m3-btn m3-btn-filled" onclick="runAiAutoFix()">🛠️ AI Фикс (Авторемонт)</button>
-            <div class="ai-output" id="ai-response-box">
-              <div style="color:var(--md-on-surface-variant);">Нажмите «AI Фикс», чтобы проанализировать последнюю ошибку или открытый код, либо напишите задачу ниже.</div>
+          <div id="pane-ai" style="display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;">
+            <div class="ai-quick-row">
+              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="runAiAutoFix()">🛠️ Фикс проекта</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runProjectAudit()">🔍 Аудит кода</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="downloadGithubRepoFromIde('slot_a')" title="Скачать все файлы toniov2/cowball с GitHub">📥 Репо</button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearAiChat()" title="Очистить историю чата">🧹</button>
             </div>
-            <div id="ai-apply-bar" style="display:none;gap:6px;">
-              <button class="m3-btn m3-btn-filled" style="flex:1;" onclick="applyAiPatchAndRun()">✅ Применить патч и перезапустить</button>
+
+            <div class="ai-live-banner" id="ai-live-status">
+              <div class="ai-live-top">
+                <div class="ai-live-title">
+                  <span class="ai-live-dot"></span>
+                  <span id="ai-live-headline" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AI работает...</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="ai-live-timer" id="ai-live-timer">0.0s</span>
+                  <button class="m3-btn m3-btn-danger m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="cancelAiRequest()">⏹</button>
+                </div>
+              </div>
+              <div class="ai-shimmer-track"><div class="ai-shimmer-bar"></div></div>
+              <div class="ai-steps-log" id="ai-steps-log"></div>
             </div>
-            <div style="display:flex;gap:6px;">
-              <input class="m3-input" id="ai-chat-input" placeholder="Задача для AI по коду..." style="flex:1;" onkeydown="if(event.key==='Enter') sendAiChat()" />
-              <button class="m3-btn m3-btn-tonal" onclick="sendAiChat()">Отпр.</button>
+
+            <div class="ai-chat-feed" id="ai-chat-feed">
+              <div class="ai-msg assistant">
+                <div class="ai-msg-meta"><span>AI-Архитектор Cowball</span><span>Мультифайл</span></div>
+                <div>Я анализирую <b>все файлы проекта</b> (<code>.ts</code>, <code>.js</code>, <code>.html</code>, <code>.css</code>, шейдеры) — не только <code>index.html</code>. Нажмите <b>«📥 Репо»</b> чтобы скачать исходники <code>toniov2/cowball</code> с GitHub, затем <b>«🛠️ Фикс проекта»</b>, <b>«🔍 Аудит кода»</b> или задайте любой вопрос ниже.</div>
+              </div>
+            </div>
+
+            <div class="ai-patch-panel" id="ai-apply-bar">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong style="font-size:11px;color:var(--md-primary);" id="ai-patch-summary">Патчи по файлам (0)</strong>
+                <div style="display:flex;gap:5px;">
+                  <button class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(false)">✅ Применить</button>
+                  <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(true)">▶ И тест</button>
+                </div>
+              </div>
+              <div class="ai-patch-list" id="ai-patch-list"></div>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <input class="m3-input" id="ai-chat-input" placeholder="Вопрос по коду или задача для правки..." style="flex:1;" onkeydown="if(event.key==='Enter') sendAiChat()" />
+              <button class="m3-btn m3-btn-tonal" id="ai-send-btn" onclick="sendAiChat()">Отпр.</button>
             </div>
           </div>
 
@@ -1802,9 +2088,10 @@
   <div class="modal-backdrop" id="modal-github">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:15px;color:var(--md-on-surface);">📡 История обновлений (toniov2/cowball)</strong>
+        <strong style="font-size:15px;color:var(--md-on-surface);">📡 Репозиторий (toniov2/cowball)</strong>
         <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-github')">✕</button>
       </div>
+      <button class="m3-btn m3-btn-filled" onclick="closeModal('modal-github'); downloadGithubRepoToSlot('slot_a', 'toniov2/cowball', true);">📥 Скачать весь репозиторий в Слот A и открыть в IDE</button>
       <div id="github-commits-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;">Загрузка коммитов...</div>
     </div>
   </div>
@@ -1881,6 +2168,13 @@
       ideDirty: false,
       logs: [],
       logFilter: 'all',
+      pendingPatches: [],
+      aiChatHistory: [],
+      aiBusy: false,
+      aiRunSeq: 0,
+      aiTimerId: null,
+      aiStartMs: 0,
+      repoDownloadOpenIde: false,
       lastAiPatch: null,
       liveSiteContext: null,
       fpsHistory: [],
@@ -1895,6 +2189,19 @@
         fetchedModels: {}
       }
     });
+
+    const TEXT_EXTS = [
+      '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+      '.css', '.scss', '.json', '.glsl', '.vert', '.frag', '.wgsl',
+      '.txt', '.md', '.yml', '.yaml', '.toml', '.xml', '.svg', '.env', '.gitignore'
+    ];
+
+    function isTextFilePath(pathOrName) {
+      const lower = String(pathOrName || '').toLowerCase();
+      const base = lower.split('/').pop();
+      if (base === 'license' || base === 'readme' || base === '.gitignore') return true;
+      return TEXT_EXTS.some(ext => lower.endsWith(ext));
+    }
 
     const MODEL_CATALOG = {
       gemini: [
@@ -2233,8 +2540,11 @@
     function renderLocalSlotCard(slotDef) {
       const card = document.getElementById('card-' + slotDef.id);
       const meta = state.slotMeta[slotDef.id] || { name: slotDef.defaultName, note: '', rawWarn: '' };
-      const info = state.slotsInfo[slotDef.id] || { exists: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
+      const info = state.slotsInfo[slotDef.id] || { exists: false, hasIndexHtml: false, isRepoSource: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
       const dateStr = info.lastModified ? new Date(info.lastModified).toLocaleDateString('ru-RU') : '—';
+      const statusText = !info.exists
+        ? '📦 Пустой слот'
+        : (info.isRepoSource ? '🌿 Исходники GitHub' : '✅ Готов к игре');
 
       card.innerHTML = `
         <div>
@@ -2244,20 +2554,23 @@
           </div>
           <input class="slot-note-input" placeholder="Заметка к сборке..." value="${escapeHtml(meta.note || '')}" onchange="updateSlotMeta('${slotDef.id}', 'note', this.value)" style="margin-top:5px;" />
           <div class="slot-meta" style="margin-top:6px;">
-            <span>${info.exists ? '✅ Готов' : '📦 Пустой слот'}</span>
+            <span>${statusText}</span>
             <span>• ${formatBytes(info.sizeBytes)} (${info.fileCount} ф.)</span>
             <span>• ${dateStr}</span>
           </div>
-          ${meta.rawWarn ? `<div class="raw-warn" style="margin-top:6px;">⚠️ ${escapeHtml(meta.rawWarn)}</div>` : ''}
+          ${info.isRepoSource
+            ? `<div class="raw-warn" style="margin-top:6px;color:var(--md-primary);background:var(--md-primary-container);border-color:rgba(255,255,255,0.12);">🌿 Репозиторий исходников — откройте «Код» для анализа всех файлов через AI.</div>`
+            : (meta.rawWarn ? `<div class="raw-warn" style="margin-top:6px;">⚠️ ${escapeHtml(meta.rawWarn)}</div>` : '')}
         </div>
         <div class="m3-progress-wrap" id="prog-wrap-${slotDef.id}">
           <div class="m3-linear-track"><div class="m3-linear-indicator" id="prog-fill-${slotDef.id}"></div></div>
-          <div class="m3-progress-text" id="prog-label-${slotDef.id}">Распаковка ZIP...</div>
+          <div class="m3-progress-text" id="prog-label-${slotDef.id}">Загрузка...</div>
         </div>
         <div class="slot-actions">
-          ${info.exists ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
-          <button class="m3-btn m3-btn-tonal" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📥 Загрузить ZIP</button>
-          ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('${slotDef.id}')">Код</button>` : ''}
+          ${info.exists && info.hasIndexHtml && !info.isRepoSource ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
+          <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', true)">📥 Репо</button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📦 ZIP</button>
+          ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" style="${info.isRepoSource ? 'flex:1;' : ''}" onclick="openSlotInIde('${slotDef.id}')">Код и AI</button>` : ''}
           ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">🗑️</button>` : ''}
         </div>
       `;
@@ -2278,6 +2591,85 @@
       if (wrap) wrap.classList.add('visible');
       Native.pickAndImportZip(slotId);
     }
+
+    function downloadGithubRepoFromIde(slotOverride) {
+      const selSlot = slotOverride || document.getElementById('ide-slot-select').value;
+      const targetSlot = selSlot === 'official' ? 'slot_a' : selSlot;
+      const repoInput = (document.getElementById('ide-repo-input').value || 'toniov2/cowball').trim();
+      downloadGithubRepoToSlot(targetSlot, repoInput, true);
+    }
+
+    function downloadGithubRepoToSlot(slotId, repoSlug, openIdeAfter) {
+      const targetSlot = (slotId === 'slot_a' || slotId === 'slot_b' || slotId === 'slot_c') ? slotId : 'slot_a';
+      const repo = (repoSlug || 'toniov2/cowball').trim();
+      if (!Native || !Native.downloadGithubRepo) {
+        showToast('Скачивание репозитория доступно в Android APK');
+        return;
+      }
+      state.repoDownloadOpenIde = !!openIdeAfter;
+      const cardWrap = document.getElementById('prog-wrap-' + targetSlot);
+      const cardFill = document.getElementById('prog-fill-' + targetSlot);
+      const cardLbl = document.getElementById('prog-label-' + targetSlot);
+      if (cardWrap) cardWrap.classList.add('visible');
+      if (cardFill) cardFill.style.width = '6%';
+      if (cardLbl) cardLbl.textContent = `Подключение к ${repo}...`;
+
+      const ideWrap = document.getElementById('ide-repo-prog-wrap');
+      const ideFill = document.getElementById('ide-repo-prog-fill');
+      const ideLbl = document.getElementById('ide-repo-prog-label');
+      if (ideWrap) ideWrap.classList.add('visible');
+      if (ideFill) ideFill.style.width = '6%';
+      if (ideLbl) ideLbl.textContent = `Подключение к ${repo}...`;
+
+      Native.downloadGithubRepo(repo, targetSlot);
+    }
+
+    window.onRepoDownloadProgress = function(data) {
+      const pct = data.percent || 10;
+      const text = `${pct}% • ${data.phase || ''} ${data.fileName || ''}`.trim();
+      const cardWrap = document.getElementById('prog-wrap-' + data.slotId);
+      const cardFill = document.getElementById('prog-fill-' + data.slotId);
+      const cardLbl = document.getElementById('prog-label-' + data.slotId);
+      if (cardWrap) cardWrap.classList.add('visible');
+      if (cardFill) cardFill.style.width = pct + '%';
+      if (cardLbl) cardLbl.textContent = text;
+
+      const ideWrap = document.getElementById('ide-repo-prog-wrap');
+      const ideFill = document.getElementById('ide-repo-prog-fill');
+      const ideLbl = document.getElementById('ide-repo-prog-label');
+      if (ideWrap) ideWrap.classList.add('visible');
+      if (ideFill) ideFill.style.width = pct + '%';
+      if (ideLbl) ideLbl.textContent = text;
+    };
+
+    window.onRepoDownloadComplete = function(res) {
+      const cardWrap = document.getElementById('prog-wrap-' + res.slotId);
+      if (cardWrap) cardWrap.classList.remove('visible');
+      const ideWrap = document.getElementById('ide-repo-prog-wrap');
+      if (ideWrap) ideWrap.classList.remove('visible');
+
+      if (res.ok) {
+        if (!state.slotMeta[res.slotId]) state.slotMeta[res.slotId] = {};
+        state.slotMeta[res.slotId].name = res.repo || 'toniov2/cowball';
+        state.slotMeta[res.slotId].note = `GitHub репо • ${res.fileCount} файлов`;
+        state.slotMeta[res.slotId].rawWarn = '';
+        persistState();
+        refreshSlotsInfo();
+        showToast(`✅ Скачано ${res.fileCount} файлов из ${res.repo}`);
+
+        if (state.repoDownloadOpenIde || document.getElementById('tab-ide').classList.contains('active')) {
+          switchTab('ide');
+          document.getElementById('ide-slot-select').value = res.slotId;
+          loadSlotFiles(res.slotId, 'src/main');
+          switchIdeRightTab('ai');
+          appendAiMessage('assistant', `Репозиторий \`${res.repo}\` скачан в **${res.slotId}** (${res.fileCount} файлов, ${formatBytes(res.sizeBytes)}). Теперь можно запустить **«🔍 Аудит кода»**, **«🛠️ Фикс проекта»** или задать вопрос по любому файлу.`);
+        }
+      } else {
+        showToast('❌ ' + (res.error || 'Ошибка загрузки репозитория'));
+        appendAiMessage('error', `Не удалось скачать репозиторий: ${res.error || 'проверьте интернет'}`);
+      }
+      state.repoDownloadOpenIde = false;
+    };
 
     window.onZipCancelled = function(slotId) {
       const wrap = document.getElementById('prog-wrap-' + slotId);
@@ -2310,6 +2702,13 @@
     function deleteSlotBuild(slotId) {
       if (Native) Native.deleteSlot(slotId);
       if (state.slotMeta[slotId]) state.slotMeta[slotId].rawWarn = '';
+      if (state.ideSlot === slotId) {
+        state.ideFile = '';
+        state.ideOriginalContent = '';
+        document.getElementById('code-textarea').value = '';
+        document.getElementById('ide-current-file').textContent = 'Файл не выбран';
+        loadSlotFiles(slotId);
+      }
       persistState();
       refreshSlotsInfo();
       showToast('Слот очищен');
@@ -2434,29 +2833,33 @@
     function loadSlotFiles(slotId, autoSelectFileHint) {
       state.ideSlot = slotId;
       const listEl = document.getElementById('ide-file-list');
+      const countEl = document.getElementById('ide-file-count');
       if (!Native) {
         listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);">Файловый мост доступен в APK.</div>';
+        if (countEl) countEl.textContent = '0 ф.';
         return [];
       }
       try {
         const files = JSON.parse(Native.listBuildFiles(slotId));
+        if (countEl) countEl.textContent = `${files.length} ф.`;
         if (!files.length) {
-          listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Загрузите ZIP во вкладке «Хаб».</div>';
+          listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Нажмите «📥 Скачать файлы репо» выше или загрузите ZIP.</div>';
           return [];
         }
-        const textExts = ['.html', '.htm', '.js', '.mjs', '.css', '.json', '.glsl', '.vert', '.frag', '.txt', '.md'];
         listEl.innerHTML = files.map(f => {
-          const isText = textExts.some(ext => f.name.toLowerCase().endsWith(ext));
+          const isText = isTextFilePath(f.path);
           return `<div class="file-item ${state.ideFile === f.path ? 'active' : ''}" onclick="${isText ? `openFileInEditor('${escapeAttr(f.path)}')` : `showToast('Бинарный файл (${formatBytes(f.size)})')`}">
-            <span class="file-name">${isText ? '📄' : '📦'} ${escapeHtml(f.path)}</span>
-            <span style="font-size:9.5px;opacity:0.78;">${f.hasBackup ? 'BAK • ' : ''}${formatBytes(f.size)}</span>
+            <span class="file-name" title="${escapeAttr(f.path)}">${isText ? '📄' : '📦'} ${escapeHtml(f.path)}</span>
+            <span style="font-size:9.5px;opacity:0.78;flex-shrink:0;">${f.hasBackup ? 'BAK • ' : ''}${formatBytes(f.size)}</span>
           </div>`;
         }).join('');
 
         if (autoSelectFileHint) {
-          const match = files.find(f => autoSelectFileHint.includes(f.path) || autoSelectFileHint.endsWith(f.name))
-            || files.find(f => f.name.endsWith('.js') || f.name.endsWith('.mjs'))
-            || files.find(f => f.name === 'index.html');
+          const match = files.find(f => isTextFilePath(f.path) && (f.path === autoSelectFileHint || f.path.includes(autoSelectFileHint) || autoSelectFileHint.endsWith(f.name)))
+            || files.find(f => f.path.endsWith('.ts') || f.path.endsWith('.tsx'))
+            || files.find(f => f.path.endsWith('.js') || f.path.endsWith('.mjs'))
+            || files.find(f => f.name === 'index.html')
+            || files.find(f => isTextFilePath(f.path));
           if (match) {
             openFileInEditor(match.path);
           }
@@ -2771,20 +3174,31 @@
     };
 
     async function getJsonSmart(url, headers) {
-      try {
-        const resp = await fetch(url, { method: 'GET', headers: headers || {} });
-        const text = await resp.text();
-        return { status: resp.status, body: text };
-      } catch (fetchErr) {
-        if (!Native || !Native.httpGet) throw fetchErr;
+      if (Native && Native.httpGet) {
         return new Promise((resolve, reject) => {
           const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+          const timer = setTimeout(() => {
+            if (pendingHttpCallbacks[reqId]) {
+              delete pendingHttpCallbacks[reqId];
+              reject(new Error('Таймаут GET запроса (35с)'));
+            }
+          }, 35000);
           pendingHttpCallbacks[reqId] = (res) => {
+            clearTimeout(timer);
             if (res.error) reject(new Error(res.error));
             else resolve({ status: res.status, body: res.body });
           };
           Native.httpGet(reqId, url, JSON.stringify(headers || {}));
         });
+      }
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 30000);
+      try {
+        const resp = await fetch(url, { method: 'GET', headers: headers || {}, signal: ctrl.signal });
+        const text = await resp.text();
+        return { status: resp.status, body: text };
+      } finally {
+        clearTimeout(t);
       }
     }
 
@@ -2851,26 +3265,42 @@
       }
     }
 
-    async function postJsonSmart(url, headers, bodyObj) {
+    async function postJsonSmart(url, headers, bodyObj, runSeq) {
       const bodyStr = JSON.stringify(bodyObj);
-      try {
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
-          body: bodyStr
-        });
-        const text = await resp.text();
-        return { status: resp.status, body: text };
-      } catch (fetchErr) {
-        if (!Native) throw fetchErr;
+      if (Native && Native.httpPost) {
         return new Promise((resolve, reject) => {
           const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+          const timer = setTimeout(() => {
+            if (pendingHttpCallbacks[reqId]) {
+              delete pendingHttpCallbacks[reqId];
+              reject(new Error('Таймаут ответа от AI API (95с)'));
+            }
+          }, 95000);
           pendingHttpCallbacks[reqId] = (res) => {
+            clearTimeout(timer);
+            if (runSeq !== undefined && runSeq !== state.aiRunSeq) {
+              reject(new Error('Запрос отменён пользователем'));
+              return;
+            }
             if (res.error) reject(new Error(res.error));
             else resolve({ status: res.status, body: res.body });
           };
           Native.httpPost(reqId, url, JSON.stringify(headers), bodyStr);
         });
+      }
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 75000);
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+          body: bodyStr,
+          signal: ctrl.signal
+        });
+        const text = await resp.text();
+        return { status: resp.status, body: text };
+      } finally {
+        clearTimeout(t);
       }
     }
 
@@ -2882,21 +3312,28 @@
       }
     }
 
-    async function callAiModel(systemPrompt, userPrompt) {
+    async function callAiModel(systemPrompt, messagesOrPrompt, runSeq) {
       saveAiConfig();
       if (!state.ai.apiKey) throw new Error('Добавьте GEMINI_API_KEY в Secrets или введите ключ во вкладке «AI API»');
       const model = state.ai.model;
+      const msgList = Array.isArray(messagesOrPrompt)
+        ? messagesOrPrompt
+        : [{ role: 'user', content: String(messagesOrPrompt || '') }];
 
       if (state.ai.provider === 'gemini') {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const geminiContents = msgList.map(m => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }]
+        }));
         const res = await postJsonSmart(url, { 'x-goog-api-key': state.ai.apiKey }, {
           systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          contents: geminiContents,
           generationConfig: { temperature: 0.25 }
-        });
+        }, runSeq);
         const data = safeJsonParse(res.body);
         if (res.status < 200 || res.status >= 300 || !data) {
-          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 120)}`));
+          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 140)}`));
         }
         return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
       } else {
@@ -2913,14 +3350,11 @@
         const res = await postJsonSmart(url, headers, {
           model: model,
           temperature: 0.25,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ]
-        });
+          messages: [{ role: 'system', content: systemPrompt }, ...msgList]
+        }, runSeq);
         const data = safeJsonParse(res.body);
         if (res.status < 200 || res.status >= 300 || !data) {
-          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 120)}`));
+          throw new Error((data && data.error && data.error.message) || (`HTTP ${res.status}: ${String(res.body || '').slice(0, 140)}`));
         }
         return data.choices?.[0]?.message?.content || '';
       }
@@ -2942,36 +3376,422 @@
       }
     }
 
-    function extractCodeBlock(text) {
-      const m = text.match(/```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/);
-      return m ? m[1] : null;
+    // Real-Time AI Live Progress, Multi-File Context Scanner & Conversational Q&A
+    const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 12)));
+
+    function startAiProgress(headline) {
+      state.aiBusy = true;
+      state.aiRunSeq += 1;
+      const seq = state.aiRunSeq;
+      state.aiStartMs = performance.now();
+
+      const banner = document.getElementById('ai-live-status');
+      const headEl = document.getElementById('ai-live-headline');
+      const timerEl = document.getElementById('ai-live-timer');
+      const stepsEl = document.getElementById('ai-steps-log');
+      headEl.textContent = headline || 'AI работает...';
+      timerEl.textContent = '0.0s';
+      stepsEl.innerHTML = '';
+      banner.classList.add('visible');
+
+      clearInterval(state.aiTimerId);
+      state.aiTimerId = setInterval(() => {
+        if (!state.aiBusy) return;
+        const sec = ((performance.now() - state.aiStartMs) / 1000).toFixed(1);
+        timerEl.textContent = sec + 's';
+      }, 200);
+      return seq;
     }
 
-    async function runAiAutoFix(explicitErr) {
-      const outBox = document.getElementById('ai-response-box');
-      const applyBar = document.getElementById('ai-apply-bar');
-      applyBar.style.display = 'none';
-      state.lastAiPatch = null;
+    function pushAiStep(icon, text, headlineOverride) {
+      const stepsEl = document.getElementById('ai-steps-log');
+      if (headlineOverride) {
+        document.getElementById('ai-live-headline').textContent = headlineOverride;
+      }
+      stepsEl.querySelectorAll('.ai-step-line.current').forEach(el => el.classList.remove('current'));
+      const sec = ((performance.now() - state.aiStartMs) / 1000).toFixed(1);
+      const row = document.createElement('div');
+      row.className = 'ai-step-line current';
+      row.innerHTML = `<span style="opacity:0.65;font-family:monospace;">${sec}s</span><span>${icon} ${escapeHtml(text)}</span>`;
+      stepsEl.appendChild(row);
+      stepsEl.scrollTop = stepsEl.scrollHeight;
+    }
 
-      const errObj = explicitErr || state.logs.find(l => l.level === 'error') || state.logs[0];
-      const code = document.getElementById('code-textarea').value;
-      const siteCtx = state.liveSiteContext;
-      if (!code && !errObj && !siteCtx) {
-        outBox.innerHTML = '<div style="color:var(--md-warn);">Откройте файл кода слева или дождитесь ошибки из игры.</div>';
+    function stopAiProgress() {
+      state.aiBusy = false;
+      clearInterval(state.aiTimerId);
+      document.getElementById('ai-live-status').classList.remove('visible');
+    }
+
+    function cancelAiRequest() {
+      if (!state.aiBusy) return;
+      state.aiRunSeq += 1;
+      stopAiProgress();
+      appendAiMessage('error', 'Запрос AI остановлен пользователем.');
+    }
+
+    function formatSimpleMarkdown(txt) {
+      let safe = escapeHtml(txt || '');
+      safe = safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function appendAiMessage(role, text, metaLabel) {
+      const feed = document.getElementById('ai-chat-feed');
+      const div = document.createElement('div');
+      div.className = `ai-msg ${role}`;
+      const who = role === 'user' ? 'Вы' : (role === 'error' ? 'Ошибка' : 'AI-Агент');
+      const tm = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      div.innerHTML = `
+        <div class="ai-msg-meta"><span>${who}${metaLabel ? ' • ' + escapeHtml(metaLabel) : ''}</span><span>${tm}</span></div>
+        <div>${formatSimpleMarkdown(text)}</div>
+      `;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      if (role === 'user' || role === 'assistant') {
+        state.aiChatHistory.push({ role, content: text });
+        if (state.aiChatHistory.length > 16) state.aiChatHistory.shift();
+      }
+    }
+
+    function clearAiChat() {
+      state.aiChatHistory = [];
+      state.pendingPatches = [];
+      renderPendingPatches();
+      document.getElementById('ai-chat-feed').innerHTML = `
+        <div class="ai-msg assistant">
+          <div class="ai-msg-meta"><span>AI-Архитектор Cowball</span><span>Чат очищен</span></div>
+          <div>Готов проанализировать все файлы в слоте <b>${escapeHtml(state.ideSlot)}</b> или ответить на вопросы.</div>
+        </div>
+      `;
+    }
+
+    async function collectProjectContext(slotId, errObj, queryText, runSeq) {
+      const fileMap = {};
+      if (!Native) {
+        const curCode = document.getElementById('code-textarea').value;
+        if (state.ideFile && curCode) fileMap[state.ideFile] = curCode;
+        return { slotId, allPaths: Object.keys(fileMap), packedText: curCode ? `=== FILE: ${state.ideFile || 'editor'} ===\n${curCode}` : '', fileMap, includedCount: curCode ? 1 : 0, totalTextCount: curCode ? 1 : 0 };
+      }
+
+      pushAiStep('📂', `Сканирование файлов в ${slotId}...`, 'Сканирование проекта...');
+      await nextFrame();
+      if (runSeq !== state.aiRunSeq) return null;
+
+      let files = JSON.parse(Native.listBuildFiles(slotId) || '[]');
+      if ((!files.length || slotId === 'official') && files.length <= 1) {
+        const slotAInfo = state.slotsInfo?.slot_a;
+        if (slotAInfo && slotAInfo.exists) {
+          pushAiStep('🔀', `В ${slotId} нет полного дерева — переключаюсь на Слот A (${slotAInfo.fileCount} ф.)...`);
+          slotId = 'slot_a';
+          document.getElementById('ide-slot-select').value = 'slot_a';
+          files = JSON.parse(Native.listBuildFiles('slot_a') || '[]');
+          loadSlotFiles('slot_a');
+        }
+      }
+
+      const allPaths = files.map(f => f.path);
+      const textFiles = files.filter(f => isTextFilePath(f.path));
+
+      const scoreFile = (f) => {
+        const p = f.path.toLowerCase();
+        let s = 0;
+        if (f.path === state.ideFile) s += 1000;
+        if (errObj && errObj.file && errObj.file.includes(f.path)) s += 800;
+        if (queryText && queryText.toLowerCase().includes(f.name.toLowerCase())) s += 700;
+        if (p.startsWith('src/')) s += 400;
+        if (p.endsWith('.ts') || p.endsWith('.tsx') || p.endsWith('.js') || p.endsWith('.mjs')) s += 250;
+        if (p.endsWith('.glsl') || p.endsWith('.vert') || p.endsWith('.frag')) s += 200;
+        if (p === 'index.html' || p === 'package.json' || p.includes('vite.config')) s += 180;
+        if (p.endsWith('.css') || p.endsWith('.scss')) s += 120;
+        if (p.includes('lock') || f.size > 120000) s -= 500;
+        return s;
+      };
+
+      const sortedText = [...textFiles].sort((a, b) => scoreFile(b) - scoreFile(a));
+      let totalChars = 0;
+      const MAX_BUDGET = 60000;
+      const chunks = [];
+      let readCount = 0;
+
+      for (const f of sortedText) {
+        if (runSeq !== state.aiRunSeq) return null;
+        let content = '';
+        if (f.path === state.ideFile && state.ideDirty) {
+          content = document.getElementById('code-textarea').value;
+        } else {
+          const rd = JSON.parse(Native.readBuildFile(slotId, f.path));
+          if (rd.ok) content = rd.content || '';
+        }
+        fileMap[f.path] = content;
+        readCount++;
+
+        if (readCount <= 4 || readCount % 5 === 0 || readCount === sortedText.length) {
+          pushAiStep('📖', `Читаю исходники (${readCount}/${sortedText.length}): ${f.path}`, `Чтение файлов (${readCount}/${sortedText.length})...`);
+          await nextFrame();
+        }
+
+        if (totalChars < MAX_BUDGET && content.length > 0) {
+          const remain = MAX_BUDGET - totalChars;
+          const slice = content.length > Math.min(remain, 16000)
+            ? content.slice(0, Math.min(remain, 16000)) + '\n/* ...truncated... */'
+            : content;
+          chunks.push(`=== FILE: ${f.path} (${content.length} chars) ===\n${slice}`);
+          totalChars += slice.length;
+        }
+      }
+
+      return {
+        slotId,
+        allPaths,
+        packedText: chunks.join('\n\n'),
+        fileMap,
+        includedCount: chunks.length,
+        totalTextCount: sortedText.length,
+        totalKb: (totalChars / 1024).toFixed(1)
+      };
+    }
+
+    function parseMultiFilePatches(reply, fileMap) {
+      const patches = [];
+      const seenPaths = new Set();
+
+      const explicitRe = /<<<FILE:\s*([^\n>]+?)>>>\r?\n([\s\S]*?)<<<END_FILE>>>/g;
+      let m;
+      while ((m = explicitRe.exec(reply)) !== null) {
+        const path = m[1].trim().replace(/^['"`]|['"`]$/g, '');
+        const newContent = m[2].replace(/\r\n/g, '\n');
+        if (path && !seenPaths.has(path)) {
+          seenPaths.add(path);
+          const oldContent = fileMap[path] !== undefined ? fileMap[path] : '';
+          patches.push({ path, newContent, oldContent, checked: true });
+        }
+      }
+
+      if (!patches.length) {
+        const fenceRe = /```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/g;
+        let fm;
+        while ((fm = fenceRe.exec(reply)) !== null) {
+          let block = fm[1];
+          const firstLineMatch = block.match(/^(?:\/\/|\/\*|#|<!--)\s*FILE:\s*([^\s*>-]+)(?:\s*(?:\*\/|-->))?\s*\r?\n/i);
+          let targetPath = '';
+          if (firstLineMatch) {
+            targetPath = firstLineMatch[1].trim();
+            block = block.slice(firstLineMatch[0].length);
+          } else if (state.ideFile) {
+            targetPath = state.ideFile;
+          }
+          if (targetPath && !seenPaths.has(targetPath)) {
+            seenPaths.add(targetPath);
+            const oldContent = fileMap[targetPath] !== undefined ? fileMap[targetPath] : '';
+            patches.push({ path: targetPath, newContent: block, oldContent, checked: true });
+          }
+        }
+      }
+
+      return patches;
+    }
+
+    function buildMiniDiff(oldTxt, newTxt) {
+      const a = String(oldTxt || '').split('\n');
+      const b = String(newTxt || '').split('\n');
+      const diffs = [];
+      let added = 0, removed = 0;
+      const maxLen = Math.max(a.length, b.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (a[i] !== b[i]) {
+          if (a[i] !== undefined) {
+            removed++;
+            if (diffs.length < 28) diffs.push(`- ${i + 1}: ${a[i]}`);
+          }
+          if (b[i] !== undefined) {
+            added++;
+            if (diffs.length < 28) diffs.push(`+ ${i + 1}: ${b[i]}`);
+          }
+        }
+      }
+      return { text: diffs.length ? diffs.join('\n') : 'Новый файл / без отличий по строкам.', added, removed };
+    }
+
+    function renderPendingPatches() {
+      const panel = document.getElementById('ai-apply-bar');
+      const listEl = document.getElementById('ai-patch-list');
+      const summaryEl = document.getElementById('ai-patch-summary');
+
+      if (!state.pendingPatches || !state.pendingPatches.length) {
+        panel.classList.remove('visible');
+        listEl.innerHTML = '';
         return;
       }
 
-      outBox.innerHTML = '<div style="color:var(--md-primary);">⏳ AI анализирует ошибку и код сайта/игры...</div>';
-      const sys = 'Ты ведущий разработчик Three.js и WebGL сайтов/игр. Отвечай строго на русском языке. Кратко объясни причину ошибки (2-3 предложения) и если передан код файла, верни ПОЛНЫЙ исправленный код файла внутри одного блока ```js ... ``` (или ```html ... ```).';
-      const siteInfo = siteCtx ? `\nURL сайта: ${siteCtx.url || ''}\nСкрипты: ${(siteCtx.scripts || []).join(', ')}\nHTML фрагмент:\n${(siteCtx.htmlSnippet || '').slice(0, 4000)}` : '';
-      const usr = `Файл: ${state.ideFile || 'не выбран'}\nПоследняя ошибка: ${errObj ? `${errObj.message} (${errObj.file}:${errObj.line})` : 'проверка сайта/кода'}${siteInfo}\n\nКод файла (до 14000 символов):\n${code.slice(0, 14000)}`;
+      panel.classList.add('visible');
+      const activeCount = state.pendingPatches.filter(p => p.checked).length;
+      summaryEl.textContent = `Патчи по файлам (${activeCount}/${state.pendingPatches.length})`;
+
+      listEl.innerHTML = state.pendingPatches.map((p, idx) => {
+        const diff = buildMiniDiff(p.oldContent, p.newContent);
+        return `
+          <div class="ai-patch-card">
+            <div class="ai-patch-head">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;min-width:0;flex:1;">
+                <input type="checkbox" ${p.checked ? 'checked' : ''} onchange="togglePatchChecked(${idx}, this.checked)" />
+                <span style="font-weight:700;color:var(--md-on-surface);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.path)}</span>
+              </label>
+              <span style="color:var(--md-primary);font-family:monospace;font-size:10px;">+${diff.added} / -${diff.removed}</span>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="openFileInEditor('${escapeAttr(p.path)}')">Откр.</button>
+            </div>
+            <div class="ai-diff">${escapeHtml(diff.text)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function togglePatchChecked(idx, val) {
+      if (state.pendingPatches[idx]) {
+        state.pendingPatches[idx].checked = !!val;
+        renderPendingPatches();
+      }
+    }
+
+    function applyMultiFilePatches(andRun) {
+      if (!Native) {
+        showToast('Сохранение файлов доступно в APK');
+        return;
+      }
+      const chosen = (state.pendingPatches || []).filter(p => p.checked);
+      if (!chosen.length) {
+        showToast('Выберите хотя бы один файл для применения');
+        return;
+      }
+      const slotId = state.ideSlot || 'slot_a';
+      const applied = [];
+      for (const p of chosen) {
+        const res = JSON.parse(Native.writeBuildFile(slotId, p.path, p.newContent));
+        if (res.ok) {
+          applied.push(p.path);
+          if (state.ideFile === p.path) {
+            document.getElementById('code-textarea').value = p.newContent;
+            state.ideOriginalContent = p.newContent;
+            setDirty(false);
+            syncLineNumbers();
+          }
+        }
+      }
+      loadSlotFiles(slotId);
+      state.pendingPatches = [];
+      renderPendingPatches();
+      refreshSlotsInfo();
+      appendAiMessage('assistant', `Применено файлов (${applied.length}): ${applied.map(f => '`' + f + '`').join(', ')}. Резервные копии сохранены в \`_backups/\`.`);
+      showToast(`✅ Обновлено файлов: ${applied.length}`);
+
+      if (andRun) {
+        document.getElementById('return-match-btn').style.display = 'none';
+        launchSlot(slotId);
+      }
+    }
+
+    const MULTI_FILE_SYSTEM_PROMPT = `Ты Senior WebGL/Three.js и TypeScript/JavaScript инженер в мобильной IDE Cowball 27. Отвечай строго на русском языке.
+Тебе передаётся дерево файлов ВСЕГО проекта и содержимое исходных файлов (не только index.html).
+ПРАВИЛА:
+1. Анализируй взаимосвязи между всеми файлами (.ts, .js, .html, .css, шейдеры, package.json).
+2. Если пользователь задаёт вопрос по архитектуре, логике, багу или производительности — отвечай понятно, ссылаясь на конкретные файлы и строки.
+3. Если нужно исправить ошибку или изменить код (в одном или НЕСКОЛЬКИХ файлах), сначала кратко объясни суть правок, а затем для КАЖДОГО изменяемого файла выведи его ПОЛНЫЙ обновлённый код строго в формате:
+<<<FILE: путь/к/файлу.ext>>>
+полный код файла
+<<<END_FILE>>>
+4. Не обрезай код троеточиями «...» и не выдумывай несуществующие файлы, если не создаёшь новый модуль осознанно.`;
+
+    async function executeAiWorkflow({ mode, explicitErr, userPrompt }) {
+      if (state.aiBusy) cancelAiRequest();
+      state.pendingPatches = [];
+      renderPendingPatches();
+
+      const slotId = document.getElementById('ide-slot-select').value || state.ideSlot || 'slot_a';
+      const seq = startAiProgress(mode === 'audit' ? 'Аудит всего проекта...' : (mode === 'fix' ? 'Поиск и исправление ошибок...' : 'Обработка вопроса...'));
 
       try {
-        const reply = await callAiModel(sys, usr);
-        renderAiReplyWithPatch(reply, code);
+        const ctx = await collectProjectContext(slotId, explicitErr, userPrompt, seq);
+        if (!ctx || seq !== state.aiRunSeq) return;
+
+        if (!ctx.allPaths.length) {
+          stopAiProgress();
+          appendAiMessage('assistant', `В слоте **${slotId}** пока нет скачанных файлов репозитория.\n\nНажмите **«📥 Репо»** сверху, чтобы скачать весь исходный код \`toniov2/cowball\` с GitHub прямо на телефон — после этого я смогу анализировать и чинить все файлы игры!`);
+          return;
+        }
+
+        const errSummary = explicitErr
+          ? `Конкретная ошибка: ${explicitErr.message} (${explicitErr.file}:${explicitErr.line})`
+          : (state.logs.filter(l => l.level === 'error').slice(0, 5).map(e => `- [${e.file}:${e.line}] ${e.message}`).join('\n') || 'Ошибок в консоли не зафиксировано');
+
+        const siteCtx = state.liveSiteContext
+          ? `\nURL запущенной игры: ${state.liveSiteContext.url || ''}\nСкрипты: ${(state.liveSiteContext.scripts || []).join(', ')}`
+          : '';
+
+        const headerPrompt = `Слот: ${ctx.slotId}
+Всего файлов в проекте (${ctx.allPaths.length}):
+${ctx.allPaths.slice(0, 80).join('\n')}
+
+Открытый в редакторе файл: ${state.ideFile || 'не выбран'}
+Логи ошибок игры:
+${errSummary}${siteCtx}
+
+Содержимое проанализированных файлов (${ctx.includedCount} из ${ctx.totalTextCount}, ${ctx.totalKb} KB):
+${ctx.packedText}`;
+
+        let taskPrompt = userPrompt || '';
+        if (mode === 'fix') {
+          taskPrompt = 'Проанализируй все файлы проекта и ошибки. Найди первопричину проблемы (в любом файле, не только index.html), объясни её и верни исправленные версии всех затронутых файлов в формате <<<FILE: ...>>> ... <<<END_FILE>>>.';
+        } else if (mode === 'audit') {
+          taskPrompt = 'Проведи полный технический аудит всех файлов игры Cowball: найди реальные баги, утечки памяти Three.js, проблемы FPS/физики/управления или несостыковки типов, и сразу предложи готовые исправления для затронутых файлов.';
+        }
+
+        pushAiStep('🧠', `Отправка ${ctx.includedCount} файлов (${ctx.totalKb} KB) в ${state.ai.model}...`, `Запрос к ${state.ai.model}...`);
+        await nextFrame();
+
+        const historyTurns = mode === 'chat' ? state.aiChatHistory.slice(-6) : [];
+        const messages = [
+          ...historyTurns,
+          { role: 'user', content: `${headerPrompt}\n\nЗАДАЧА ПОЛЬЗОВАТЕЛЯ:\n${taskPrompt}` }
+        ];
+
+        const reply = await callAiModel(MULTI_FILE_SYSTEM_PROMPT, messages, seq);
+        if (seq !== state.aiRunSeq) return;
+
+        pushAiStep('🛠️', 'Разбор ответа и генерация патчей...', 'Обработка ответа...');
+        await nextFrame();
+
+        const patches = parseMultiFilePatches(reply, ctx.fileMap);
+        const explanation = reply
+          .replace(/<<<FILE:[\s\S]*?<<<END_FILE>>>/g, '')
+          .replace(/```[\s\S]*?```/g, '')
+          .trim();
+
+        const sec = ((performance.now() - state.aiStartMs) / 1000).toFixed(1);
+        stopAiProgress();
+
+        state.pendingPatches = patches;
+        renderPendingPatches();
+
+        const summaryBadge = patches.length
+          ? `${state.ai.model} • ${sec}s • патчей: ${patches.length}`
+          : `${state.ai.model} • ${sec}s`;
+        appendAiMessage('assistant', explanation || 'Анализ завершён, патчи готовы к применению ниже.', summaryBadge);
       } catch (err) {
-        outBox.innerHTML = `<div style="color:var(--md-error);">❌ ${escapeHtml(err.message)}</div>`;
+        if (seq !== state.aiRunSeq) return;
+        stopAiProgress();
+        appendAiMessage('error', `${err.message || 'Неизвестная ошибка AI'}`);
       }
+    }
+
+    async function runAiAutoFix(explicitErr) {
+      await executeAiWorkflow({ mode: 'fix', explicitErr });
+    }
+
+    async function runProjectAudit() {
+      appendAiMessage('user', 'Проведи полный аудит всех файлов игры');
+      await executeAiWorkflow({ mode: 'audit' });
     }
 
     async function sendAiChat() {
@@ -2979,64 +3799,8 @@
       const prompt = inp.value.trim();
       if (!prompt) return;
       inp.value = '';
-
-      const outBox = document.getElementById('ai-response-box');
-      const applyBar = document.getElementById('ai-apply-bar');
-      applyBar.style.display = 'none';
-      state.lastAiPatch = null;
-
-      const code = document.getElementById('code-textarea').value;
-      outBox.innerHTML = '<div style="color:var(--md-primary);">⏳ AI подбирает параметры и готовит патч...</div>';
-
-      const sys = 'Ты старший разработчик Three.js игры Cowball. Отвечай на русском. Объясни, какие параметры/строки нужно изменить, и верни ПОЛНЫЙ обновлённый код открытого файла в одном блоке ```...```.';
-      const usr = `Запрос пользователя: ${prompt}\nОткрытый файл: ${state.ideFile || 'не выбран'}\nКод:\n${code.slice(0, 15000)}`;
-
-      try {
-        const reply = await callAiModel(sys, usr);
-        renderAiReplyWithPatch(reply, code);
-      } catch (err) {
-        outBox.innerHTML = `<div style="color:var(--md-error);">❌ ${escapeHtml(err.message)}</div>`;
-      }
-    }
-
-    function renderAiReplyWithPatch(reply, originalCode) {
-      const outBox = document.getElementById('ai-response-box');
-      const applyBar = document.getElementById('ai-apply-bar');
-      const patchedCode = extractCodeBlock(reply);
-      const explanation = reply.replace(/```[\s\S]*?```/g, '').trim();
-
-      let diffHtml = '';
-      if (patchedCode && state.ideFile) {
-        state.lastAiPatch = patchedCode;
-        applyBar.style.display = 'flex';
-        const previewLines = buildMiniDiff(originalCode, patchedCode);
-        diffHtml = `<div class="ai-diff">${escapeHtml(previewLines)}</div>`;
-      }
-      outBox.innerHTML = `<div>${escapeHtml(explanation || 'Патч готов!')}</div>${diffHtml}`;
-    }
-
-    function buildMiniDiff(oldTxt, newTxt) {
-      const a = oldTxt.split('\n');
-      const b = newTxt.split('\n');
-      const diffs = [];
-      const maxLen = Math.max(a.length, b.length);
-      for (let i = 0; i < maxLen && diffs.length < 30; i++) {
-        if (a[i] !== b[i]) {
-          if (a[i] !== undefined) diffs.push(`- ${i + 1}: ${a[i]}`);
-          if (b[i] !== undefined) diffs.push(`+ ${i + 1}: ${b[i]}`);
-        }
-      }
-      return diffs.length ? diffs.join('\n') : 'Изменения готовы к применению.';
-    }
-
-    function applyAiPatchAndRun() {
-      if (!state.lastAiPatch || !state.ideFile) return;
-      document.getElementById('code-textarea').value = state.lastAiPatch;
-      onEditorInput();
-      saveCurrentFile();
-      document.getElementById('ai-apply-bar').style.display = 'none';
-      document.getElementById('return-match-btn').style.display = 'none';
-      launchSlot(state.ideSlot);
+      appendAiMessage('user', prompt);
+      await executeAiWorkflow({ mode: 'chat', userPrompt: prompt });
     }
 
     window.onLiveSiteContext = function(rawStr) {
@@ -3056,14 +3820,15 @@
         document.body.classList.remove('booster-mode');
         document.getElementById('return-match-btn').style.display = 'inline-flex';
         switchTab('ide');
-        document.getElementById('ide-slot-select').value = targetSlot;
+        const ideTarget = (targetSlot === 'official' && state.slotsInfo?.slot_a?.exists) ? 'slot_a' : targetSlot;
+        document.getElementById('ide-slot-select').value = ideTarget;
         const latestErr = state.logs.find(l => l.level === 'error');
-        loadSlotFiles(targetSlot, latestErr ? latestErr.file : 'index.html');
+        loadSlotFiles(ideTarget, latestErr ? latestErr.file : 'src/main');
         switchIdeRightTab('ai');
         if (state.ai.apiKey && (latestErr || state.liveSiteContext)) {
           runAiAutoFix(latestErr);
         } else if (!state.ai.apiKey) {
-          document.getElementById('ai-response-box').innerHTML = '<div style="color:var(--md-warn);">🔑 Добавьте <b>GEMINI_API_KEY</b> в Secrets или вставьте ключ во вкладке <b>AI API</b>.</div>';
+          appendAiMessage('error', 'Добавьте GEMINI_API_KEY в Secrets или вставьте ключ во вкладке «AI API».');
         }
         return;
       }

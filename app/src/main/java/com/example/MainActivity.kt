@@ -1027,6 +1027,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun unwrapSingleTopFolder(slotDir: File) {
+        val children = slotDir.listFiles()?.filter {
+            it.name != "__MACOSX" && it.name != ".DS_Store" && it.name != "_backups"
+        } ?: return
+        if (children.size == 1 && children[0].isDirectory) {
+            val topDir = children[0]
+            val tempDir = File(slotDir.parentFile, "${slotDir.name}_unwrap_${System.nanoTime()}")
+            if (!topDir.renameTo(tempDir)) {
+                topDir.copyRecursively(tempDir, overwrite = true)
+            }
+            slotDir.deleteRecursively()
+            if (!tempDir.renameTo(slotDir)) {
+                tempDir.copyRecursively(slotDir, overwrite = true)
+                tempDir.deleteRecursively()
+            }
+        }
+    }
+
     private fun detectRawSources(slotDir: File): Pair<Boolean, String> {
         val hasViteOrPkg = File(slotDir, "vite.config.ts").exists() ||
             File(slotDir, "vite.config.js").exists() ||
@@ -1350,11 +1368,14 @@ class MainActivity : ComponentActivity() {
             val buildsRoot = File(filesDir, "builds")
             listOf("slot_a", "slot_b", "slot_c").forEach { id ->
                 val dir = File(buildsRoot, id)
+                val fCount = countFiles(dir)
                 val obj = JSONObject().apply {
                     put("slotId", id)
-                    put("exists", dir.exists() && File(dir, "index.html").exists())
+                    put("exists", dir.exists() && fCount > 0)
+                    put("hasIndexHtml", File(dir, "index.html").exists())
+                    put("isRepoSource", dir.exists() && detectRawSources(dir).first)
                     put("sizeBytes", computeDirSize(dir))
-                    put("fileCount", countFiles(dir))
+                    put("fileCount", fCount)
                     put("lastModified", if (dir.exists()) dir.lastModified() else 0L)
                 }
                 arr.put(obj)
@@ -1726,13 +1747,154 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun downloadGithubRepo(repoSlugOrUrl: String, slotIdRaw: String) {
+            val slotId = if (slotIdRaw in listOf("slot_a", "slot_b", "slot_c")) slotIdRaw else "slot_a"
+            ioScope.launch {
+                val cleanSlug = repoSlugOrUrl.trim()
+                    .replace(Regex("^https?://github\\.com/"), "")
+                    .replace(Regex("\\.git$"), "")
+                    .split("/tree/")[0]
+                    .split("/blob/")[0]
+                    .trim('/')
+                    .ifEmpty { "toniov2/cowball" }
+                val parts = cleanSlug.split('/').filter { it.isNotBlank() }
+                val slug = if (parts.size >= 2) "${parts[0]}/${parts[1]}" else "toniov2/cowball"
+
+                try {
+                    val startProg = JSONObject().apply {
+                        put("slotId", slotId)
+                        put("percent", 8)
+                        put("phase", "Подключение к GitHub ($slug)...")
+                        put("fileName", slug)
+                        put("count", 0)
+                    }
+                    evalHubJs("window.onRepoDownloadProgress && window.onRepoDownloadProgress($startProg)")
+
+                    val candidates = listOf(
+                        "https://api.github.com/repos/$slug/zipball",
+                        "https://codeload.github.com/$slug/zip/refs/heads/main",
+                        "https://codeload.github.com/$slug/zip/refs/heads/master"
+                    )
+
+                    var openedConn: HttpURLConnection? = null
+                    var openedStream: java.io.InputStream? = null
+                    var lastErr = "Не удалось подключиться к GitHub"
+
+                    for (cand in candidates) {
+                        val res = openRedirectingStream(cand)
+                        if (res.first != null && res.second != null) {
+                            openedConn = res.first
+                            openedStream = res.second
+                            break
+                        } else if (res.third != null) {
+                            lastErr = res.third!!
+                        }
+                    }
+
+                    val stream = openedStream ?: throw IllegalStateException(lastErr)
+                    val buildsRoot = File(filesDir, "builds")
+                    val slotDir = File(buildsRoot, slotId)
+                    if (slotDir.exists()) slotDir.deleteRecursively()
+                    slotDir.mkdirs()
+
+                    var fileCount = 0
+                    val buffer = ByteArray(ZIP_BUFFER_SIZE)
+                    val dlProg = JSONObject().apply {
+                        put("slotId", slotId)
+                        put("percent", 20)
+                        put("phase", "Скачивание и распаковка архива...")
+                        put("fileName", "$slug.zip")
+                        put("count", 0)
+                    }
+                    evalHubJs("window.onRepoDownloadProgress && window.onRepoDownloadProgress($dlProg)")
+
+                    try {
+                        ZipInputStream(BufferedInputStream(stream, ZIP_BUFFER_SIZE)).use { zis ->
+                            var entry = zis.nextEntry
+                            while (entry != null) {
+                                val name = entry.name
+                                if (!name.startsWith("__MACOSX/") && !name.endsWith(".DS_Store") && !name.contains("/.git/")) {
+                                    val destFile = File(slotDir, name)
+                                    val canonicalSlot = slotDir.canonicalPath
+                                    val canonicalDest = destFile.canonicalPath
+                                    if (!canonicalDest.startsWith(canonicalSlot + File.separator) && canonicalDest != canonicalSlot) {
+                                        throw SecurityException("Zip Path Traversal blocked: $name")
+                                    }
+                                    if (entry.isDirectory) {
+                                        destFile.mkdirs()
+                                    } else {
+                                        destFile.parentFile?.mkdirs()
+                                        BufferedOutputStream(FileOutputStream(destFile), ZIP_BUFFER_SIZE).use { bos ->
+                                            var len = zis.read(buffer)
+                                            while (len > 0) {
+                                                bos.write(buffer, 0, len)
+                                                len = zis.read(buffer)
+                                            }
+                                            bos.flush()
+                                        }
+                                        fileCount++
+                                        if (fileCount <= 10 || fileCount % 4 == 0) {
+                                            val pct = (22 + (fileCount * 2).coerceAtMost(72)).coerceIn(22, 95)
+                                            val shortName = name.substringAfter('/')
+                                            val prog = JSONObject().apply {
+                                                put("slotId", slotId)
+                                                put("percent", pct)
+                                                put("phase", "Распаковка файлов ($fileCount)...")
+                                                put("fileName", shortName)
+                                                put("count", fileCount)
+                                            }
+                                            evalHubJs("window.onRepoDownloadProgress && window.onRepoDownloadProgress($prog)")
+                                        }
+                                    }
+                                }
+                                zis.closeEntry()
+                                entry = zis.nextEntry
+                            }
+                        }
+                    } finally {
+                        try { openedConn?.disconnect() } catch (_: Throwable) {}
+                    }
+
+                    if (fileCount == 0) {
+                        slotDir.deleteRecursively()
+                        throw IllegalStateException("Репозиторий пуст или архив повреждён")
+                    }
+
+                    unwrapSingleTopFolder(slotDir)
+                    val totalSize = computeDirSize(slotDir)
+                    val actualCount = countFiles(slotDir)
+                    val rawSources = detectRawSources(slotDir)
+
+                    val okObj = JSONObject().apply {
+                        put("ok", true)
+                        put("slotId", slotId)
+                        put("repo", slug)
+                        put("fileCount", actualCount)
+                        put("sizeBytes", totalSize)
+                        put("hasIndexHtml", File(slotDir, "index.html").exists())
+                        put("isRepoSource", rawSources.first)
+                    }
+                    evalHubJs("window.onRepoDownloadComplete && window.onRepoDownloadComplete($okObj)")
+                } catch (t: Throwable) {
+                    val errObj = JSONObject().apply {
+                        put("ok", false)
+                        put("slotId", slotId)
+                        put("repo", slug)
+                        put("error", t.message ?: "Ошибка скачивания репозитория")
+                    }
+                    evalHubJs("window.onRepoDownloadComplete && window.onRepoDownloadComplete($errObj)")
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun httpPost(reqId: String, urlStr: String, headersJson: String, bodyStr: String) {
             ioScope.launch {
                 try {
                     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                         requestMethod = "POST"
-                        connectTimeout = 15000
-                        readTimeout = 45000
+                        connectTimeout = 20000
+                        readTimeout = 90000
                         doOutput = true
                         setRequestProperty("Content-Type", "application/json; charset=utf-8")
                         val headers = JSONObject(headersJson)
@@ -1772,8 +1934,8 @@ class MainActivity : ComponentActivity() {
                 try {
                     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
-                        connectTimeout = 12000
-                        readTimeout = 20000
+                        connectTimeout = 15000
+                        readTimeout = 30000
                         val headers = JSONObject(headersJson)
                         val keys = headers.keys()
                         while (keys.hasNext()) {
@@ -1800,6 +1962,37 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun openRedirectingStream(startUrl: String): Triple<HttpURLConnection?, java.io.InputStream?, String?> {
+        var current = startUrl
+        var lastCode = 0
+        for (hop in 0..6) {
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 45000
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Cowball27-Android")
+                setRequestProperty("Accept", "application/vnd.github+json, application/zip, */*")
+            }
+            val code = conn.responseCode
+            lastCode = code
+            if (code in 300..399) {
+                val loc = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (loc.isNullOrBlank()) return Triple(null, null, "Пустой редирект GitHub (HTTP $code)")
+                current = URL(URL(current), loc).toString()
+                continue
+            }
+            if (code in 200..299) {
+                return Triple(conn, conn.inputStream, null)
+            }
+            val errMsg = try { conn.errorStream?.bufferedReader()?.readText()?.take(120) } catch (_: Throwable) { null }
+            conn.disconnect()
+            return Triple(null, null, "GitHub HTTP $code${if (!errMsg.isNullOrBlank()) ": $errMsg" else ""}")
+        }
+        return Triple(null, null, "Слишком много редиректов GitHub (HTTP $lastCode)")
     }
 
     private fun downloadBytes(urlStr: String): ByteArray? {
