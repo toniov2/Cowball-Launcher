@@ -24,6 +24,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Base64
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.InputDevice
@@ -33,6 +34,7 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -64,13 +66,16 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class MainActivity : BridgeActivity() {
 
@@ -101,6 +106,7 @@ class MainActivity : BridgeActivity() {
     private lateinit var gameAssetLoader: WebViewAssetLoader
 
     private var pendingZipSlotId: String? = null
+    private var pendingExportSlotId: String? = null
     private var activeSlotId: String? = null
     private var isInGameMode: Boolean = false
     private var isBoosterOpen: Boolean = false
@@ -120,6 +126,12 @@ class MainActivity : BridgeActivity() {
     private var currentAutoCrashBanner: Boolean = true
     private var currentBackGuard: Boolean = true
     private var currentAutoFadeHud: Boolean = true
+    private var currentGfxFilter: String = "standard"
+    private var currentAutoDynamicRes: Boolean = true
+    private var currentAnisoLevel: Int = 4
+    private var currentVignette: Boolean = false
+    private var currentFastCacheFirst: Boolean = true
+    private var currentAdvancedMode: Boolean = false
     private val hudFadeRunnable = Runnable {
         if (currentAutoFadeHud && isInGameMode && !isBoosterOpen && !isIdeOverlayOpen) {
             boosterBar.animate().alpha(0.55f).setDuration(350).start()
@@ -128,6 +140,9 @@ class MainActivity : BridgeActivity() {
 
     private var detectedRefreshRateHz: Int = 60
     private var lastFps: Int = 60
+    private var lastFrameTimeMs: Int = 16
+    private var lastDynDprPct: Int = 100
+    private var lastOnePercentLow: Int = 60
     private var zeroFpsSinceMs: Long = 0L
     private var gamePageLoadedAtMs: Long = 0L
     private var freezeAlertShown: Boolean = false
@@ -146,6 +161,16 @@ class MainActivity : BridgeActivity() {
             extractZipToSlot(uri, slotId)
         } else if (slotId != null) {
             evalHubJs("window.onZipCancelled && window.onZipCancelled(${JSONObject.quote(slotId)})")
+        }
+    }
+
+    private val zipExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        val slotId = pendingExportSlotId
+        pendingExportSlotId = null
+        if (uri != null && slotId != null) {
+            exportSlotToUri(slotId, uri)
         }
     }
 
@@ -362,45 +387,67 @@ class MainActivity : BridgeActivity() {
             }
         }
         webView.isHapticFeedbackEnabled = true
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        if (isGame) {
+            webView.settings.setNeedInitialFocus(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                webView.settings.offscreenPreRaster = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun createDraggableBoosterBar(): LinearLayout {
         val density = resources.displayMetrics.density
+        val displayFont = try {
+            android.graphics.Typeface.createFromAsset(assets, "www/assets/space_grotesk.ttf")
+        } catch (_: Throwable) {
+            android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val uiFont = try {
+            android.graphics.Typeface.createFromAsset(assets, "www/assets/plus_jakarta_sans.ttf")
+        } catch (_: Throwable) {
+            android.graphics.Typeface.DEFAULT_BOLD
+        }
+
         val bar = LinearLayout(this).apply {
             visibility = View.GONE
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+            setPadding((5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 999f
-                setColor(Color.argb(226, 20, 24, 30))
-                setStroke((1.1f * density).toInt(), Color.argb(95, 255, 255, 255))
+                setColor(Color.argb(232, 16, 20, 28))
+                setStroke((1.15f * density).toInt(), Color.argb(64, 255, 255, 255))
             }
-            elevation = 12 * density
+            elevation = 16 * density
         }
 
         boosterPill = TextView(this).apply {
             text = "⚡ 60 FPS"
-            setTextColor(Color.parseColor("#ECEFF4"))
+            setTextColor(Color.parseColor("#F2F5FA"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding((11 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+            typeface = android.graphics.Typeface.create(displayFont, android.graphics.Typeface.BOLD)
+            setPadding((12 * density).toInt(), (7 * density).toInt(), (11 * density).toInt(), (7 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 999f
-                setColor(Color.argb(210, 34, 40, 48))
+                setColor(Color.argb(220, 30, 36, 48))
+                setStroke((0.8f * density).toInt(), Color.argb(38, 255, 255, 255))
             }
             contentDescription = "Панель Game Booster"
         }
 
         fixErrorPill = TextView(this).apply {
             text = "🛠️ Фикс"
-            setTextColor(Color.parseColor("#062615"))
+            setTextColor(Color.parseColor("#032613"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding((11 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt())
+            typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
+            setPadding((12 * density).toInt(), (7 * density).toInt(), (13 * density).toInt(), (7 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 999f
@@ -436,7 +483,7 @@ class MainActivity : BridgeActivity() {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     mainHandler.removeCallbacks(hudFadeRunnable)
-                    bar.animate().alpha(1f).setDuration(120).start()
+                    bar.animate().alpha(1f).scaleX(0.95f).scaleY(0.95f).setDuration(90).start()
                     downRawX = event.rawX
                     downRawY = event.rawY
                     dX = bar.x - event.rawX
@@ -458,8 +505,9 @@ class MainActivity : BridgeActivity() {
                     }
                     true
                 }
-                MotionEvent.ACTION_UP -> {
-                    if (!moved) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    bar.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(1.3f)).start()
+                    if (!moved && event.actionMasked == MotionEvent.ACTION_UP) {
                         onClick()
                     } else {
                         val snapX = if (bar.x + bar.width / 2f < rootContainer.width / 2f) {
@@ -467,7 +515,7 @@ class MainActivity : BridgeActivity() {
                         } else {
                             (rootContainer.width - bar.width - 12 * density - cutoutRightPx).coerceAtLeast(0f)
                         }
-                        bar.animate().x(snapX).setDuration(180).start()
+                        bar.animate().x(snapX).setDuration(210).setInterpolator(OvershootInterpolator(0.9f)).start()
                         scheduleHudAutoFade()
                     }
                     true
@@ -493,25 +541,30 @@ class MainActivity : BridgeActivity() {
 
     private fun createCrashBanner(): LinearLayout {
         val density = resources.displayMetrics.density
+        val uiFont = try {
+            android.graphics.Typeface.createFromAsset(assets, "www/assets/plus_jakarta_sans.ttf")
+        } catch (_: Throwable) {
+            android.graphics.Typeface.DEFAULT_BOLD
+        }
         val banner = LinearLayout(this).apply {
             visibility = View.GONE
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding((16 * density).toInt(), (9 * density).toInt(), (16 * density).toInt(), (9 * density).toInt())
+            setPadding((18 * density).toInt(), (10 * density).toInt(), (18 * density).toInt(), (10 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 999f
-                setColor(Color.argb(242, 24, 28, 35))
-                setStroke((1.4f * density).toInt(), Color.parseColor("#FFB4AB"))
+                setColor(Color.argb(242, 26, 22, 28))
+                setStroke((1.3f * density).toInt(), Color.argb(155, 255, 180, 171))
             }
-            elevation = 16 * density
+            elevation = 18 * density
         }
 
         crashBannerText = TextView(this).apply {
             text = "⚠️ Обнаружен сбой в коде — Починить через AI"
             setTextColor(Color.parseColor("#FFDAD6"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
         }
         banner.addView(crashBannerText)
 
@@ -713,6 +766,11 @@ class MainActivity : BridgeActivity() {
         val hapticsEnabled = currentHaptics
         val fpsLimit = currentFpsLimit
         val muteAudio = currentMuteAudio
+        val gfxFilter = JSONObject.quote(currentGfxFilter)
+        val autoDynamicRes = currentAutoDynamicRes
+        val anisoLevel = if (currentPreset == "eco") 1 else currentAnisoLevel
+        val vignetteEnabled = currentVignette
+        val isEco = currentPreset == "eco"
 
         return """
             (function() {
@@ -720,11 +778,31 @@ class MainActivity : BridgeActivity() {
                 if (window.__cowballInjected) return;
                 window.__cowballInjected = true;
                 window.__nativeDpr = window.devicePixelRatio || 1;
+                window.__dynDprScale = 1.0;
+                window.__autoDynamicRes = $autoDynamicRes;
+                window.__cowballGfxFilter = $gfxFilter;
+                window.__cowballVignette = $vignetteEnabled;
+                window.__cowballGlInfo = { renderer: 'WebGL2', isWebGL2: true, maxTex: 0, maxAniso: $anisoLevel };
+                window.__cowballLastFps = 60;
+                window.__cowballLastLow1 = 60;
+                window.__cowballLastFrameMs = 16;
+
+                window.__cowballSetDynamicRes = function(enabled) {
+                    window.__autoDynamicRes = !!enabled;
+                    if (!enabled && window.__dynDprScale !== 1.0) {
+                        window.__dynDprScale = 1.0;
+                        window.dispatchEvent(new Event('resize'));
+                    }
+                };
 
                 try {
                     Object.defineProperty(window, 'devicePixelRatio', {
                         configurable: true,
-                        get: function() { return $targetDpr; }
+                        get: function() {
+                            var base = Number($targetDpr) || 1;
+                            var scale = window.__dynDprScale || 1.0;
+                            return Math.max(0.55, Math.round(base * scale * 100) / 100);
+                        }
                     });
                 } catch (e) {}
 
@@ -755,6 +833,48 @@ class MainActivity : BridgeActivity() {
                         var ctx = origGetContext.call(this, type, nextAttrs);
                         if (ctx && !ctx.__cowballShaderHooked) {
                             ctx.__cowballShaderHooked = true;
+                            try {
+                                ctx.hint(ctx.GENERATE_MIPMAP_HINT, $isEco ? ctx.FASTEST : ctx.NICEST);
+                                var dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+                                var ren = dbg ? (ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'WebGL2') : 'WebGL2';
+                                window.__cowballGlInfo.renderer = String(ren);
+                                window.__cowballGlInfo.isWebGL2 = (type === 'webgl2');
+                                window.__cowballGlInfo.maxTex = ctx.getParameter(ctx.MAX_TEXTURE_SIZE) || 4096;
+                            } catch (e) {}
+
+                            var anisoTarget = $anisoLevel;
+                            if (anisoTarget > 1) {
+                                var anisoExt = ctx.getExtension('EXT_texture_filter_anisotropic') ||
+                                    ctx.getExtension('MOZ_EXT_texture_filter_anisotropic') ||
+                                    ctx.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+                                if (anisoExt) {
+                                    var maxAniso = ctx.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4;
+                                    var applyAniso = Math.min(maxAniso, anisoTarget);
+                                    window.__cowballGlInfo.maxAniso = applyAniso;
+                                    if (ctx.generateMipmap) {
+                                        var origGenMip = ctx.generateMipmap.bind(ctx);
+                                        ctx.generateMipmap = function(target) {
+                                            origGenMip(target);
+                                            try {
+                                                ctx.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applyAniso);
+                                            } catch (e) {}
+                                        };
+                                    }
+                                    if (ctx.texParameteri) {
+                                        var origTexParamI = ctx.texParameteri.bind(ctx);
+                                        ctx.texParameteri = function(target, pname, param) {
+                                            origTexParamI(target, pname, param);
+                                            if (target === ctx.TEXTURE_2D && pname === ctx.TEXTURE_MIN_FILTER &&
+                                                (param === ctx.LINEAR_MIPMAP_LINEAR || param === ctx.LINEAR_MIPMAP_NEAREST)) {
+                                                try {
+                                                    ctx.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applyAniso);
+                                                } catch (e) {}
+                                            }
+                                        };
+                                    }
+                                }
+                            }
+
                             var origCompile = ctx.compileShader.bind(ctx);
                             ctx.compileShader = function(shader) {
                                 origCompile(shader);
@@ -800,6 +920,61 @@ class MainActivity : BridgeActivity() {
                 window.addEventListener('touchstart', wakeAudio, { passive: true, capture: true });
                 window.addEventListener('pointerdown', wakeAudio, { passive: true, capture: true });
 
+                var gfxStyleEl = null;
+                var vignetteEl = null;
+                function buildFilterCss(mode) {
+                    if (mode === 'vibrant') return 'contrast(1.08) saturate(1.26) brightness(1.03)';
+                    if (mode === 'hdr') return 'contrast(1.15) saturate(1.20) brightness(1.05)';
+                    if (mode === 'esport') return 'contrast(1.12) saturate(1.14) brightness(1.07)';
+                    if (mode === 'night') return 'contrast(1.06) saturate(0.94) brightness(0.92) sepia(0.05)';
+                    return 'none';
+                }
+                window.__cowballApplyGfxFilter = function(mode) {
+                    window.__cowballGfxFilter = mode || 'standard';
+                    var target = document.head || document.documentElement;
+                    if (!target) return;
+                    if (!gfxStyleEl) {
+                        gfxStyleEl = document.createElement('style');
+                        target.appendChild(gfxStyleEl);
+                    }
+                    var cssFilter = buildFilterCss(mode);
+                    gfxStyleEl.textContent = 'canvas { will-change: transform; transition: filter 0.22s ease; filter: ' + cssFilter + '; }';
+                    if (vignetteEl) {
+                        vignetteEl.style.opacity = window.__cowballVignette ? (mode === 'night' ? '0.88' : '0.68') : '0';
+                    }
+                };
+                window.__cowballSetVignette = function(enabled) {
+                    window.__cowballVignette = !!enabled;
+                    if (!vignetteEl && document.body) {
+                        vignetteEl = document.createElement('div');
+                        vignetteEl.id = '__cowball_vignette';
+                        vignetteEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483640;background:radial-gradient(circle at center,transparent 56%,rgba(4,7,12,0.44) 100%);transition:opacity 0.25s ease;opacity:0;';
+                        document.body.appendChild(vignetteEl);
+                    }
+                    if (vignetteEl) {
+                        vignetteEl.style.opacity = window.__cowballVignette ? (window.__cowballGfxFilter === 'night' ? '0.88' : '0.68') : '0';
+                    }
+                };
+
+                window.__cowballGetPerfSnapshot = function() {
+                    var c = document.querySelector('canvas');
+                    return JSON.stringify({
+                        renderer: window.__cowballGlInfo.renderer,
+                        isWebGL2: window.__cowballGlInfo.isWebGL2,
+                        maxTex: window.__cowballGlInfo.maxTex,
+                        maxAniso: window.__cowballGlInfo.maxAniso,
+                        effectiveDpr: window.devicePixelRatio || 1,
+                        dynDprPct: Math.round((window.__dynDprScale || 1) * 100),
+                        fps: window.__cowballLastFps,
+                        onePercentLow: window.__cowballLastLow1,
+                        maxFrameMs: window.__cowballLastFrameMs,
+                        filter: window.__cowballGfxFilter,
+                        vignette: window.__cowballVignette,
+                        canvasWidth: c ? c.width : 0,
+                        canvasHeight: c ? c.height : 0
+                    });
+                };
+
                 function injectStyle() {
                     var target = document.head || document.documentElement;
                     if (!target) return false;
@@ -807,6 +982,8 @@ class MainActivity : BridgeActivity() {
                     style.textContent = 'html, body, canvas { touch-action: none !important; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; overscroll-behavior: none !important; } ' +
                         (('$uiScale' !== '1.0') ? 'button, .controls, .touch-controls, #controls, #hud, .hud { zoom: $uiScale; }' : '');
                     target.appendChild(style);
+                    window.__cowballApplyGfxFilter($gfxFilter);
+                    window.__cowballSetVignette($vignetteEnabled);
                     return true;
                 }
                 if (!injectStyle()) {
@@ -864,6 +1041,9 @@ class MainActivity : BridgeActivity() {
                 var lastCheck = performance.now();
                 var lastFrame = lastCheck;
                 var maxFrameMs = 16;
+                var lowStreak = 0;
+                var highStreak = 0;
+                var lastDynSwitch = 0;
                 function tickFps(now) {
                     frames++;
                     var dt = now - lastFrame;
@@ -871,7 +1051,39 @@ class MainActivity : BridgeActivity() {
                     lastFrame = now;
                     if (now - lastCheck >= 500) {
                         var fps = Math.round((frames * 1000) / (now - lastCheck));
-                        window.CowballGameBridge && window.CowballGameBridge.reportFps(fps, Math.round(maxFrameMs));
+                        var worstFps = maxFrameMs > 1 ? Math.min(fps, Math.max(1, Math.round(1000 / maxFrameMs))) : fps;
+                        var dynPct = Math.round((window.__dynDprScale || 1.0) * 100);
+                        window.__cowballLastFps = fps;
+                        window.__cowballLastLow1 = worstFps;
+                        window.__cowballLastFrameMs = Math.round(maxFrameMs);
+                        if (window.CowballGameBridge) {
+                            if (window.CowballGameBridge.reportTelemetry) {
+                                window.CowballGameBridge.reportTelemetry(fps, Math.round(maxFrameMs), dynPct, worstFps);
+                            } else {
+                                window.CowballGameBridge.reportFps(fps, Math.round(maxFrameMs));
+                            }
+                        }
+                        if (window.__autoDynamicRes && now - lastDynSwitch > 4500) {
+                            if (fps > 0 && fps < 42) {
+                                lowStreak++;
+                                highStreak = 0;
+                                if (lowStreak >= 3 && window.__dynDprScale > 0.68) {
+                                    window.__dynDprScale = Math.max(0.68, Math.round((window.__dynDprScale - 0.14) * 100) / 100);
+                                    lowStreak = 0;
+                                    lastDynSwitch = now;
+                                    window.dispatchEvent(new Event('resize'));
+                                }
+                            } else if (fps >= 55) {
+                                highStreak++;
+                                lowStreak = 0;
+                                if (highStreak >= 6 && window.__dynDprScale < 1.0) {
+                                    window.__dynDprScale = Math.min(1.0, Math.round((window.__dynDprScale + 0.12) * 100) / 100);
+                                    highStreak = 0;
+                                    lastDynSwitch = now;
+                                    window.dispatchEvent(new Event('resize'));
+                                }
+                            }
+                        }
                         frames = 0;
                         maxFrameMs = 0;
                         lastCheck = now;
@@ -1081,7 +1293,8 @@ class MainActivity : BridgeActivity() {
         val ext = path.substringAfterLast('.', "").lowercase(Locale.US)
         return when (ext) {
             "html", "htm" -> "text/html"
-            "js", "mjs" -> "application/javascript"
+            "js", "mjs", "cjs", "jsx" -> "application/javascript"
+            "ts", "tsx", "glsl", "vert", "frag", "wgsl", "txt", "md", "yml", "yaml", "toml", "scss" -> "text/plain"
             "css" -> "text/css"
             "wasm" -> "application/wasm"
             "glb" -> "model/gltf-binary"
@@ -1096,11 +1309,61 @@ class MainActivity : BridgeActivity() {
             "ogg" -> "audio/ogg"
             "wav" -> "audio/wav"
             "json" -> "application/json"
-            "glsl", "vert", "frag", "txt", "md" -> "text/plain"
             "woff" -> "font/woff"
             "woff2" -> "font/woff2"
             "ttf" -> "font/ttf"
             else -> "application/octet-stream"
+        }
+    }
+
+    private fun exportSlotToUri(slotId: String, destUri: Uri) {
+        ioScope.launch {
+            try {
+                val baseDir = if (slotId == "official") {
+                    File(filesDir, "official_cache")
+                } else {
+                    File(File(filesDir, "builds"), slotId)
+                }
+                if (!baseDir.exists()) throw IllegalStateException("Слот пуст")
+                val basePath = baseDir.canonicalPath
+                val buffer = ByteArray(ZIP_BUFFER_SIZE)
+                var count = 0
+                contentResolver.openOutputStream(destUri)?.use { rawOut ->
+                    ZipOutputStream(BufferedOutputStream(rawOut, ZIP_BUFFER_SIZE)).use { zos ->
+                        baseDir.walkTopDown()
+                            .filter { it.isFile && !it.canonicalPath.contains("${File.separator}_backups${File.separator}") }
+                            .forEach { file ->
+                                val rel = file.canonicalPath.removePrefix(basePath)
+                                    .trimStart(File.separatorChar)
+                                    .replace(File.separatorChar, '/')
+                                zos.putNextEntry(ZipEntry(rel))
+                                BufferedInputStream(FileInputStream(file), ZIP_BUFFER_SIZE).use { bis ->
+                                    var len = bis.read(buffer)
+                                    while (len > 0) {
+                                        zos.write(buffer, 0, len)
+                                        len = bis.read(buffer)
+                                    }
+                                }
+                                zos.closeEntry()
+                                count++
+                            }
+                    }
+                } ?: throw IllegalStateException("Не удалось открыть файл для записи")
+
+                val res = JSONObject().apply {
+                    put("ok", true)
+                    put("slotId", slotId)
+                    put("fileCount", count)
+                }
+                evalHubJs("window.onExportZipComplete && window.onExportZipComplete($res)")
+            } catch (t: Throwable) {
+                val err = JSONObject().apply {
+                    put("ok", false)
+                    put("slotId", slotId)
+                    put("error", t.message ?: "Ошибка экспорта ZIP")
+                }
+                evalHubJs("window.onExportZipComplete && window.onExportZipComplete($err)")
+            }
         }
     }
 
@@ -1199,8 +1462,9 @@ class MainActivity : BridgeActivity() {
 
                 val cacheDir = File(filesDir, "official_cache")
                 val cachedFile = File(cacheDir, relPath)
-                if (cachedFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator) && cachedFile.exists() && cachedFile.isFile) {
-                    if (!isNetworkAvailable()) {
+                val isStaticAsset = relPath != "index.html" && !relPath.endsWith(".html")
+                if (cachedFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator) && cachedFile.exists() && cachedFile.isFile && cachedFile.length() > 0) {
+                    if (!isNetworkAvailable() || (currentFastCacheFirst && isStaticAsset)) {
                         return buildCorsResponse(cachedFile)
                     }
                 }
@@ -1208,8 +1472,8 @@ class MainActivity : BridgeActivity() {
                 if (isNetworkAvailable() && request.method.equals("GET", ignoreCase = true)) {
                     try {
                         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                            connectTimeout = 8000
-                            readTimeout = 12000
+                            connectTimeout = if (isStaticAsset) 5000 else 2500
+                            readTimeout = if (isStaticAsset) 10000 else 4000
                             requestMethod = "GET"
                         }
                         if (conn.responseCode in 200..299) {
@@ -1235,7 +1499,15 @@ class MainActivity : BridgeActivity() {
     inner class CowballGameBridge {
         @JavascriptInterface
         fun reportFps(fps: Int, frameTimeMs: Int) {
+            reportTelemetry(fps, frameTimeMs, lastDynDprPct, lastOnePercentLow)
+        }
+
+        @JavascriptInterface
+        fun reportTelemetry(fps: Int, frameTimeMs: Int, dynDprPct: Int, onePercentLow: Int) {
             lastFps = fps
+            lastFrameTimeMs = frameTimeMs
+            lastDynDprPct = dynDprPct
+            lastOnePercentLow = onePercentLow
             val now = System.currentTimeMillis()
             if (fps == 0 && gamePageLoadedAtMs > 0 && now - gamePageLoadedAtMs > 4500L) {
                 if (zeroFpsSinceMs == 0L) zeroFpsSinceMs = now
@@ -1252,10 +1524,17 @@ class MainActivity : BridgeActivity() {
             }
 
             mainHandler.post {
-                boosterPill.text = "⚡ $fps FPS"
+                val dprSuffix = if (dynDprPct < 100) " • ${dynDprPct}%" else ""
+                boosterPill.text = "⚡ $fps FPS$dprSuffix"
+                val fpsColor = when {
+                    fps >= 50 -> Color.parseColor("#A6F4C5")
+                    fps >= 30 -> Color.parseColor("#FFD573")
+                    else -> Color.parseColor("#FFB4AB")
+                }
+                boosterPill.setTextColor(fpsColor)
             }
             if (isBoosterOpen) {
-                evalHubJs("window.onBoosterTelemetry && window.onBoosterTelemetry($fps, $frameTimeMs)")
+                evalHubJs("window.onBoosterTelemetry && window.onBoosterTelemetry($fps, $frameTimeMs, $dynDprPct, $onePercentLow)")
             }
         }
 
@@ -1485,6 +1764,210 @@ class MainActivity : BridgeActivity() {
         }
 
         @JavascriptInterface
+        fun deleteBuildFile(slotId: String, relativePath: String): String {
+            return try {
+                val baseDir = if (slotId == "official") {
+                    File(filesDir, "official_cache")
+                } else {
+                    File(File(filesDir, "builds"), slotId)
+                }
+                val target = File(baseDir, relativePath)
+                if (!target.canonicalPath.startsWith(baseDir.canonicalPath + File.separator)) {
+                    throw SecurityException("Invalid path")
+                }
+                if (target.exists()) {
+                    val backupFile = File(File(baseDir, "_backups"), "$relativePath.bak")
+                    backupFile.parentFile?.mkdirs()
+                    target.copyTo(backupFile, overwrite = true)
+                    target.delete()
+                }
+                JSONObject().apply { put("ok", true) }.toString()
+            } catch (t: Throwable) {
+                JSONObject().apply {
+                    put("ok", false)
+                    put("error", t.message ?: "Ошибка удаления файла")
+                }.toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun exportSlotZip(slotId: String) {
+            mainHandler.post {
+                pendingExportSlotId = slotId
+                zipExportLauncher.launch("cowball_${slotId}.zip")
+            }
+        }
+
+        @JavascriptInterface
+        fun evalInGame(jsCode: String) {
+            mainHandler.post {
+                if (!isInGameMode) {
+                    val err = JSONObject().apply {
+                        put("ok", false)
+                        put("result", "Игра не запущена — запустите матч для live-консоли.")
+                    }
+                    evalHubJs("window.onGameEvalResult && window.onGameEvalResult($err)")
+                    return@post
+                }
+                val wrapped = """
+                    (function() {
+                        try {
+                            var r = eval(${JSONObject.quote(jsCode)});
+                            if (typeof r === 'undefined') return 'undefined';
+                            if (typeof r === 'object') return JSON.stringify(r, null, 2);
+                            return String(r);
+                        } catch (e) {
+                            return 'Error: ' + (e && e.message ? e.message : String(e));
+                        }
+                    })();
+                """.trimIndent()
+                gameWebView.evaluateJavascript(wrapped) { raw ->
+                    val payload = JSONObject().apply {
+                        put("ok", true)
+                        put("result", raw ?: "null")
+                    }
+                    evalHubJs("window.onGameEvalResult && window.onGameEvalResult($payload)")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun toggleGameMuteLive(muted: Boolean) {
+            currentMuteAudio = muted
+            mainHandler.post {
+                if (isInGameMode) {
+                    val js = "document.querySelectorAll('audio, video').forEach(function(m){ m.muted = $muted; });"
+                    gameWebView.evaluateJavascript(js, null)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setOverlayAccentColor(hexColor: String) {
+            mainHandler.post {
+                try {
+                    val color = Color.parseColor(hexColor)
+                    (fixErrorPill.background as? GradientDrawable)?.setColor(color)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setGameGraphicsLive(filterMode: String) {
+            currentGfxFilter = filterMode
+            mainHandler.post {
+                if (isInGameMode) {
+                    gameWebView.evaluateJavascript(
+                        "window.__cowballApplyGfxFilter && window.__cowballApplyGfxFilter(${JSONObject.quote(filterMode)})",
+                        null
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setDynamicResLive(enabled: Boolean) {
+            currentAutoDynamicRes = enabled
+            mainHandler.post {
+                if (isInGameMode) {
+                    gameWebView.evaluateJavascript(
+                        "window.__cowballSetDynamicRes && window.__cowballSetDynamicRes($enabled)",
+                        null
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setVignetteLive(enabled: Boolean) {
+            currentVignette = enabled
+            mainHandler.post {
+                if (isInGameMode) {
+                    gameWebView.evaluateJavascript(
+                        "window.__cowballSetVignette && window.__cowballSetVignette($enabled)",
+                        null
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setAdvancedModeLive(enabled: Boolean) {
+            currentAdvancedMode = enabled
+            mainHandler.post {
+                if (::fixErrorPill.isInitialized) {
+                    fixErrorPill.visibility = if (enabled) View.VISIBLE else View.GONE
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun runGameDiagnostics() {
+            mainHandler.post {
+                if (!isInGameMode) {
+                    evalHubJs("window.onGameDiagnosticsResult && window.onGameDiagnosticsResult({\"ok\":false})")
+                    return@post
+                }
+                gameWebView.evaluateJavascript("window.__cowballGetPerfSnapshot && window.__cowballGetPerfSnapshot()") { raw ->
+                    val safe = if (raw != null && raw != "null") raw else "\"{}\""
+                    evalHubJs("window.onGameDiagnosticsResult && window.onGameDiagnosticsResult($safe)")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getRecentScreenshots(): String {
+            val arr = JSONArray()
+            val dir = File(filesDir, "screenshots")
+            if (dir.exists()) {
+                dir.listFiles()
+                    ?.filter { it.isFile && it.name.endsWith(".jpg") }
+                    ?.sortedByDescending { it.lastModified() }
+                    ?.take(10)
+                    ?.forEach { file ->
+                        try {
+                            val b64 = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                            val metaFile = File(dir, file.name.removeSuffix(".jpg") + ".json")
+                            val meta = if (metaFile.exists()) {
+                                try { JSONObject(metaFile.readText()) } catch (_: Throwable) { JSONObject() }
+                            } else JSONObject()
+                            arr.put(JSONObject().apply {
+                                put("name", file.name)
+                                put("time", file.lastModified())
+                                put("dataUrl", "data:image/jpeg;base64,$b64")
+                                put("fps", meta.optInt("fps", 0))
+                                put("low1", meta.optInt("low1", 0))
+                                put("frameMs", meta.optInt("frameMs", 0))
+                                put("dprPct", meta.optInt("dprPct", 100))
+                                put("filter", meta.optString("filter", "standard"))
+                                put("aniso", meta.optInt("aniso", 4))
+                                put("slot", meta.optString("slot", ""))
+                                put("ramMb", meta.optInt("ramMb", 0))
+                            })
+                        } catch (_: Throwable) {}
+                    }
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun deleteScreenshot(fileName: String): String {
+            val dir = File(filesDir, "screenshots")
+            val safeName = File(fileName).name
+            var deleted = false
+            if (safeName.endsWith(".jpg")) {
+                val jpg = File(dir, safeName)
+                val meta = File(dir, safeName.removeSuffix(".jpg") + ".json")
+                if (jpg.canonicalPath.startsWith(dir.canonicalPath + File.separator)) {
+                    deleted = jpg.delete()
+                    meta.delete()
+                }
+            }
+            return JSONObject().apply { put("ok", deleted) }.toString()
+        }
+
+        @JavascriptInterface
         fun launchGame(slotId: String, configJson: String) {
             try {
                 val cfg = JSONObject(configJson)
@@ -1500,6 +1983,12 @@ class MainActivity : BridgeActivity() {
                 currentAutoCrashBanner = cfg.optBoolean("autoCrashBanner", true)
                 currentBackGuard = cfg.optBoolean("backGuard", true)
                 currentAutoFadeHud = cfg.optBoolean("autoFadeHud", true)
+                currentGfxFilter = cfg.optString("gfxFilter", "standard")
+                currentAutoDynamicRes = cfg.optBoolean("autoDynamicRes", true)
+                currentAnisoLevel = cfg.optInt("anisoLevel", 4)
+                currentVignette = cfg.optBoolean("vignette", false)
+                currentFastCacheFirst = cfg.optBoolean("fastCacheFirst", true)
+                currentAdvancedMode = cfg.optBoolean("advancedMode", false)
             } catch (_: Throwable) {
             }
 
@@ -1515,6 +2004,7 @@ class MainActivity : BridgeActivity() {
                 gameWebView.visibility = View.VISIBLE
                 gameWebView.onResume()
                 boosterPill.text = "⚡ 60 FPS"
+                fixErrorPill.visibility = if (currentAdvancedMode) View.VISIBLE else View.GONE
                 boosterBar.alpha = 1f
                 boosterBar.visibility = View.VISIBLE
                 boosterBar.bringToFront()
@@ -1609,6 +2099,9 @@ class MainActivity : BridgeActivity() {
 
             return JSONObject().apply {
                 put("fps", lastFps)
+                put("low1", lastOnePercentLow)
+                put("frameMs", lastFrameTimeMs)
+                put("dynDprPct", lastDynDprPct)
                 put("appRamMb", appUsedMb)
                 put("sysAvailMb", availSysMb)
                 put("sysTotalMb", totalSysMb)
@@ -1664,10 +2157,12 @@ class MainActivity : BridgeActivity() {
                     }
 
                     val allTargets = targets.toList()
+                    val downloaded = mutableSetOf<String>()
                     var done = 0
                     val total = (allTargets.size + 1).coerceAtLeast(1)
 
                     for (rel in allTargets) {
+                        if (!downloaded.add(rel)) continue
                         val fullUrl = OFFICIAL_GAME_URL + rel
                         val bytes = downloadBytes(fullUrl)
                         if (bytes != null) {
@@ -1675,12 +2170,12 @@ class MainActivity : BridgeActivity() {
                             if (outFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
                                 outFile.parentFile?.mkdirs()
                                 outFile.writeBytes(bytes)
-                                if (rel.endsWith(".js") || rel.endsWith(".mjs")) {
+                                if (rel.endsWith(".js") || rel.endsWith(".mjs") || rel.endsWith(".css")) {
                                     val jsText = String(bytes, Charsets.UTF_8)
-                                    val extraRegex = Regex("""["']([^"']+\.(?:glb|gltf|png|jpg|webp|mp3|ogg|wav|wasm|json|css))["']""")
+                                    val extraRegex = Regex("""["']([^"']+\.(?:js|mjs|glb|gltf|png|jpg|webp|svg|hdr|mp3|ogg|wav|wasm|json|css|woff2?|ttf))["']""")
                                     extraRegex.findAll(jsText).forEach { m ->
                                         val sub = m.groupValues[1].trimStart('/', '.').trimStart('/')
-                                        if (!sub.startsWith("http") && sub.length < 120) {
+                                        if (!sub.startsWith("http") && sub.length < 120 && downloaded.add(sub)) {
                                             downloadBytes(OFFICIAL_GAME_URL + sub)?.let { subBytes ->
                                                 val subFile = File(cacheDir, sub)
                                                 if (subFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
@@ -1986,11 +2481,35 @@ class MainActivity : BridgeActivity() {
         val saveBlock: (Bitmap) -> Unit = { bmp ->
             ioScope.launch {
                 val saved = saveBitmapToGallery(bmp)
+                val runtime = Runtime.getRuntime()
+                val appUsedMb = ((runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L)).toInt()
+                val metaObj = JSONObject().apply {
+                    put("slot", activeSlotId ?: "official")
+                    put("fps", lastFps)
+                    put("low1", lastOnePercentLow)
+                    put("frameMs", lastFrameTimeMs)
+                    put("dprPct", lastDynDprPct)
+                    put("filter", currentGfxFilter)
+                    put("aniso", if (currentPreset == "eco") 1 else currentAnisoLevel)
+                    put("ramMb", appUsedMb)
+                }
+                val thumbResult = saveScreenshotThumbnail(bmp, metaObj)
                 mainHandler.post {
                     if (restoreBooster) {
                         hubWebView.visibility = View.VISIBLE
                     }
-                    val msg = if (saved) "Сохранено в галерею! (Pictures/Cowball)" else "Не удалось сохранить скриншот"
+                    val payload = JSONObject().apply {
+                        put("ok", saved || thumbResult.first.isNotEmpty())
+                        put("previewUrl", thumbResult.first)
+                        put("name", thumbResult.second)
+                        put("fps", lastFps)
+                        put("low1", lastOnePercentLow)
+                        put("dprPct", lastDynDprPct)
+                        put("filter", currentGfxFilter)
+                        put("aniso", if (currentPreset == "eco") 1 else currentAnisoLevel)
+                    }
+                    evalHubJs("window.onScreenshotSaved && window.onScreenshotSaved($payload)")
+                    val msg = if (saved) "Сохранено в галерею! (Pictures/Cowball)" else "Скриншот добавлен в галерею хаба"
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -2019,6 +2538,33 @@ class MainActivity : BridgeActivity() {
             val canvas = android.graphics.Canvas(bitmap)
             gameWebView.draw(canvas)
             saveBlock(bitmap)
+        }
+    }
+
+    private fun saveScreenshotThumbnail(bitmap: Bitmap, meta: JSONObject): Pair<String, String> {
+        return try {
+            val dir = File(filesDir, "screenshots")
+            dir.mkdirs()
+            val maxW = 540
+            val ratio = (maxW.toFloat() / bitmap.width.coerceAtLeast(1)).coerceAtMost(1f)
+            val tw = (bitmap.width * ratio).toInt().coerceAtLeast(1)
+            val th = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(bitmap, tw, th, true)
+            val baos = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 86, baos)
+            val bytes = baos.toByteArray()
+            val ts = System.currentTimeMillis()
+            val fileName = "shot_${ts}.jpg"
+            File(dir, fileName).writeBytes(bytes)
+            File(dir, "shot_${ts}.json").writeText(meta.toString())
+            val oldJpgs = dir.listFiles()?.filter { it.name.endsWith(".jpg") }?.sortedByDescending { it.lastModified() }?.drop(10)
+            oldJpgs?.forEach { old ->
+                old.delete()
+                File(dir, old.name.removeSuffix(".jpg") + ".json").delete()
+            }
+            ("data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)) to fileName
+        } catch (_: Throwable) {
+            "" to ""
         }
     }
 

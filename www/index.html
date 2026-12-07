@@ -5,41 +5,74 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>COWBALL 27 — Game Hub</title>
   <style>
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('assets/plus_jakarta_sans.ttf') format('truetype');
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      src: url('assets/space_grotesk.ttf') format('truetype');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('assets/jetbrains_mono.ttf') format('truetype');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
-      /* Neutral Material Design 3 Dark Graphite Surfaces */
-      --md-surface: #0F1114;
-      --md-surface-dim: #0A0C0E;
-      --md-surface-container-low: #16191E;
-      --md-surface-container: #1C2026;
-      --md-surface-container-high: #232830;
-      --md-surface-container-highest: #2C323C;
+      /* Android 17 / Material 3 Expressive Tonal Surfaces */
+      --md-surface: #0B0D12;
+      --md-surface-dim: #07090D;
+      --md-surface-container-lowest: #10131A;
+      --md-surface-container-low: #151922;
+      --md-surface-container: #1B202B;
+      --md-surface-container-high: #222836;
+      --md-surface-container-highest: #2A3142;
 
-      /* Restrained Cowball Accent (customizable in Settings) */
+      /* Dynamic Expressive Accent (customizable in Settings) */
       --md-primary: #3DDC84;
-      --md-on-primary: #042915;
-      --md-primary-container: rgba(61, 220, 132, 0.16);
-      --md-on-primary-container: #A6F4C5;
-      --md-primary-glow: rgba(61, 220, 132, 0.14);
+      --md-on-primary: #032613;
+      --md-primary-container: rgba(61, 220, 132, 0.17);
+      --md-on-primary-container: #B5F8D0;
+      --md-primary-glow: rgba(61, 220, 132, 0.18);
+      --md-primary-soft: rgba(61, 220, 132, 0.32);
 
-      /* Neutral Tonal Containers */
-      --md-secondary-container: #2A303A;
-      --md-on-secondary-container: #E4E9F2;
+      /* Tonal Containers */
+      --md-secondary-container: rgba(255, 255, 255, 0.08);
+      --md-on-secondary-container: #E9EEF7;
 
       --md-error: #FFB4AB;
       --md-error-container: rgba(186, 26, 26, 0.34);
       --md-warn: #FFD573;
       --md-warn-container: rgba(255, 183, 3, 0.14);
 
-      --md-on-surface: #ECEFF4;
-      --md-on-surface-variant: #9BA3B0;
-      --md-outline: rgba(255, 255, 255, 0.16);
-      --md-outline-variant: rgba(255, 255, 255, 0.08);
+      --md-on-surface: #F2F5FA;
+      --md-on-surface-variant: #9AA4B5;
+      --md-outline: rgba(255, 255, 255, 0.18);
+      --md-outline-variant: rgba(255, 255, 255, 0.085);
+      --md-specular: rgba(255, 255, 255, 0.10);
 
-      --md-shape-xl: 24px;
-      --md-shape-lg: 18px;
-      --md-shape-md: 14px;
-      --md-shape-sm: 10px;
+      --md-shape-2xl: 30px;
+      --md-shape-xl: 26px;
+      --md-shape-lg: 20px;
+      --md-shape-md: 16px;
+      --md-shape-sm: 12px;
       --md-shape-full: 9999px;
+
+      --spring-expressive: cubic-bezier(0.22, 1.32, 0.36, 1);
+      --spring-smooth: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+      --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
 
       --ide-font-size: 12px;
 
@@ -62,7 +95,7 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.16);
       border-radius: 99px;
     }
 
@@ -73,14 +106,118 @@
       height: 100%;
       background: var(--md-surface);
       color: var(--md-on-surface);
-      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
       overflow: hidden;
       user-select: none;
     }
 
     body.booster-mode {
-      background: rgba(10, 12, 16, 0.62) !important;
+      background: rgba(8, 10, 15, 0.62) !important;
+      backdrop-filter: blur(20px) saturate(160%);
+    }
+
+    body:not(.dev-mode) .dev-only {
+      display: none !important;
+    }
+
+    body.dev-mode .simple-only {
+      display: none !important;
+    }
+
+    body:not(.dev-mode) .slots-grid {
+      display: flex;
+      flex-direction: column;
+    }
+
+    body:not(.dev-mode) #official-slot-card {
+      position: relative;
+      flex: 1;
+      padding: 24px 26px;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+      border-radius: var(--md-shape-2xl);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background:
+        linear-gradient(102deg, rgba(13, 16, 23, 0.96) 0%, rgba(16, 20, 29, 0.86) 46%, rgba(15, 20, 28, 0.28) 100%),
+        radial-gradient(circle at 82% 24%, var(--md-primary-glow), transparent 55%),
+        url('assets/hero_cowball.jpg') right center / cover no-repeat,
+        var(--md-surface-container-high);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+
+    body:not(.dev-mode) #official-slot-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--md-shape-full);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(10px);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--md-on-primary-container);
+      margin-bottom: 10px;
+    }
+
+    .hero-title-expressive {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      line-height: 1.08;
+      color: #FFFFFF;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: var(--md-shape-full);
+      background: rgba(16, 20, 28, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #DCE3EE;
+    }
+
+    body:not(.dev-mode) .hero-play-btn {
+      min-height: 54px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.25px;
+      border-radius: var(--md-shape-xl);
+      box-shadow: 0 10px 26px var(--md-primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    body:not(.dev-mode) .settings-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body:not(.dev-mode) .telemetry-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     body.booster-mode #pitch-bg,
@@ -92,25 +229,25 @@
       display: flex !important;
     }
 
-    /* Subtle Neutral Ambient Backdrop */
+    /* Android 17 Dynamic Ambient Backdrop */
     #pitch-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(circle at 12% 14%, var(--md-primary-glow), transparent 40%),
-        radial-gradient(circle at 88% 86%, rgba(120, 150, 210, 0.08), transparent 44%),
-        linear-gradient(160deg, #0D0F12 0%, #111418 55%, #151920 100%);
+        radial-gradient(ellipse 68% 58% at 10% 10%, var(--md-primary-glow), transparent 62%),
+        radial-gradient(ellipse 52% 48% at 92% 88%, rgba(105, 148, 255, 0.11), transparent 58%),
+        linear-gradient(155deg, #090B10 0%, #0D1017 55%, #121722 100%);
     }
 
     #pitch-bg svg {
       width: 100%;
       height: 100%;
-      opacity: 0.12;
+      opacity: 0.08;
     }
 
-    /* Material 3 Landscape Shell */
+    /* Material 3 Expressive Landscape Shell */
     #m3-app {
       position: relative;
       z-index: 1;
@@ -121,36 +258,40 @@
       gap: 12px;
     }
 
-    /* Navigation Rail */
+    /* Expressive Frosted Navigation Rail */
     .m3-rail {
-      width: 78px;
+      width: 80px;
       flex-shrink: 0;
-      background: var(--md-surface-container-low);
+      background: rgba(21, 25, 34, 0.86);
+      backdrop-filter: blur(22px) saturate(150%);
       border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-shape-xl);
+      box-shadow: inset 0 1px 0 var(--md-specular), 0 10px 28px rgba(0, 0, 0, 0.34);
+      border-radius: var(--md-shape-2xl);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 6px;
+      padding: 12px 6px;
     }
 
     .rail-brand {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
     }
 
     .rail-brand svg {
       width: 34px;
       height: 34px;
+      filter: drop-shadow(0 3px 8px var(--md-primary-glow));
     }
 
     .rail-brand span {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
+      font-family: var(--font-display);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
       color: var(--md-on-surface-variant);
     }
 
@@ -158,7 +299,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       width: 100%;
       overflow-y: auto;
     }
@@ -168,31 +309,38 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       width: 100%;
+      min-height: 48px;
       background: transparent;
       border: none;
-      padding: 0;
+      padding: 2px 0;
       cursor: pointer;
       color: var(--md-on-surface-variant);
+      transition: transform 0.16s var(--spring-expressive);
+    }
+
+    .rail-dest:active {
+      transform: scale(0.93);
     }
 
     .rail-pill {
       position: relative;
       overflow: hidden;
-      width: 54px;
-      height: 30px;
+      width: 56px;
+      height: 34px;
       border-radius: var(--md-shape-full);
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.18s ease, color 0.18s ease;
+      transition: background 0.24s var(--spring-smooth), color 0.2s ease, transform 0.28s var(--spring-expressive), box-shadow 0.24s ease;
     }
 
     .rail-dest.active .rail-pill {
       background: var(--md-primary-container);
       color: var(--md-primary);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transform: scale(1.06);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 16px var(--md-primary-glow);
     }
 
     .rail-dest.active .rail-label {
@@ -201,8 +349,9 @@
     }
 
     .rail-label {
-      font-size: 10.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
     }
 
     .rail-badge {
@@ -227,11 +376,13 @@
     }
 
     .hz-chip {
-      font-size: 10px;
+      font-family: var(--font-display);
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 4px 8px;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 9px;
       border-radius: var(--md-shape-full);
-      background: var(--md-secondary-container);
+      background: var(--md-surface-container-highest);
       color: var(--md-on-secondary-container);
       border: 1px solid var(--md-outline-variant);
     }
@@ -242,19 +393,21 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
     }
 
-    /* Top App Bar */
+    /* Android 17 Translucent Top App Bar */
     .m3-topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 14px;
-      background: var(--md-surface-container-low);
+      padding: 9px 16px;
+      background: rgba(21, 25, 34, 0.84);
+      backdrop-filter: blur(22px) saturate(150%);
       border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-shape-lg);
+      box-shadow: inset 0 1px 0 var(--md-specular), 0 8px 24px rgba(0, 0, 0, 0.25);
+      border-radius: var(--md-shape-full);
       flex-shrink: 0;
     }
 
@@ -267,9 +420,10 @@
 
     .topbar-title {
       margin: 0;
-      font-size: 15px;
+      font-family: var(--font-display);
+      font-size: 16px;
       font-weight: 700;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.4px;
       white-space: nowrap;
     }
 
@@ -277,9 +431,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
-      border-radius: var(--md-shape-sm);
-      background: var(--md-surface-container-high);
+      padding: 5px 11px;
+      border-radius: var(--md-shape-full);
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--md-outline-variant);
       font-size: 11px;
       font-weight: 600;
@@ -287,7 +441,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 220px;
+      max-width: 230px;
     }
 
     .topbar-right {
@@ -303,7 +457,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: var(--md-shape-full);
       background: var(--md-surface-container-high);
       border: 1px solid var(--md-outline-variant);
@@ -338,13 +492,13 @@
       flex-shrink: 0;
     }
 
-    /* Pages & Smooth Material 3 Expressive Motion */
+    /* Pages & Expressive Spring Transitions */
     .tab-page {
       display: none;
       flex: 1;
       min-height: 0;
       gap: 12px;
-      animation: fadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: fadeSlide 0.32s var(--spring-smooth);
     }
 
     .tab-page.active {
@@ -352,12 +506,12 @@
     }
 
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(8px) scale(0.992); }
+      from { opacity: 0; transform: translateY(10px) scale(0.988); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     @keyframes modalPopIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      from { opacity: 0; transform: translateY(16px) scale(0.93); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -377,26 +531,17 @@
     }
 
     .m3-card {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%), var(--md-surface-container);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 45%), var(--md-surface-container);
       border: 1px solid var(--md-outline-variant);
       border-radius: var(--md-shape-xl);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 6px 20px rgba(0, 0, 0, 0.22);
-      transition: border-color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.22s ease, transform 0.24s var(--spring-expressive), box-shadow 0.22s ease;
     }
 
     .m3-card-elevated {
       background: linear-gradient(155deg, var(--md-surface-container-high) 0%, var(--md-surface-container) 100%);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.32);
-    }
-
-    .rail-pill {
-      transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
-    }
-
-    .rail-dest.active .rail-pill {
-      transform: scale(1.04);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 34px rgba(0, 0, 0, 0.38);
     }
 
     /* Hub Grid — scrollable & never clips card buttons */
@@ -565,9 +710,10 @@
 
     .m3-overline {
       margin: 0;
+      font-family: var(--font-display);
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.65px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
       color: var(--md-on-surface-variant);
     }
@@ -583,8 +729,8 @@
       overflow: hidden;
       width: 100%;
       text-align: left;
-      padding: 9px 12px;
-      border-radius: var(--md-shape-md);
+      padding: 11px 13px;
+      border-radius: var(--md-shape-lg);
       background: var(--md-surface-container-low);
       border: 1px solid var(--md-outline-variant);
       color: var(--md-on-surface);
@@ -593,44 +739,52 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      transition: background 0.16s ease, border-color 0.16s ease;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--spring-expressive), box-shadow 0.2s ease;
+    }
+
+    .m3-preset-card:active {
+      transform: scale(0.98);
     }
 
     .m3-preset-card.active {
-      background: var(--md-surface-container-highest);
+      background: linear-gradient(135deg, var(--md-primary-container), rgba(255, 255, 255, 0.03));
       border-color: var(--md-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.25);
     }
 
     .m3-preset-card strong {
       display: block;
-      font-size: 12.5px;
+      font-family: var(--font-display);
+      font-size: 13px;
       font-weight: 700;
     }
 
     .m3-preset-card span {
       display: block;
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--md-on-surface-variant);
       margin-top: 2px;
     }
 
     .preset-check {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 2px solid var(--md-outline);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 900;
       flex-shrink: 0;
+      transition: transform 0.25s var(--spring-expressive), background 0.2s ease, border-color 0.2s ease;
     }
 
     .m3-preset-card.active .preset-check {
       background: var(--md-primary);
       border-color: var(--md-primary);
       color: var(--md-on-primary);
+      transform: scale(1.08);
     }
 
     .quick-stats-grid {
@@ -640,7 +794,7 @@
     }
 
     .quick-stat-box {
-      padding: 8px 10px;
+      padding: 9px 11px;
       border-radius: var(--md-shape-md);
       background: var(--md-surface-container-low);
       border: 1px solid var(--md-outline-variant);
@@ -653,17 +807,20 @@
     }
 
     .quick-stat-box strong {
-      font-size: 13px;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
       color: var(--md-on-surface);
     }
 
-    /* Segmented Group */
+    /* Android 17 Pill Track Segmented Control */
     .m3-segmented {
       display: flex;
-      border: 1px solid var(--md-outline);
+      padding: 4px;
+      gap: 4px;
+      border: 1px solid var(--md-outline-variant);
       border-radius: var(--md-shape-full);
-      overflow: hidden;
-      background: var(--md-surface-container-low);
+      background: var(--md-surface-container-lowest);
     }
 
     .m3-seg-btn {
@@ -671,10 +828,11 @@
       overflow: hidden;
       flex: 1;
       border: none;
-      border-right: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-full);
       background: transparent;
       color: var(--md-on-surface-variant);
-      padding: 7px 6px;
+      padding: 7px 8px;
+      min-height: 34px;
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
@@ -683,34 +841,37 @@
       justify-content: center;
       gap: 4px;
       white-space: nowrap;
+      transition: background 0.22s var(--spring-smooth), color 0.18s ease, transform 0.2s var(--spring-expressive), box-shadow 0.22s ease;
     }
 
-    .m3-seg-btn:last-child {
-      border-right: none;
+    .m3-seg-btn:active {
+      transform: scale(0.95);
     }
 
     .m3-seg-btn.active {
       background: var(--md-primary-container);
       color: var(--md-primary);
       font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 3px 10px rgba(0, 0, 0, 0.25);
     }
 
-    /* Switch Row */
+    /* Android 17 Expressive Switch Row */
     .m3-switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 9px 12px;
-      border-radius: var(--md-shape-md);
+      padding: 10px 13px;
+      border-radius: var(--md-shape-lg);
       background: var(--md-surface-container-low);
       border: 1px solid var(--md-outline-variant);
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.18s ease, border-color 0.18s ease;
     }
 
     .m3-switch-desc {
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--md-on-surface-variant);
       margin-top: 2px;
       font-weight: 400;
@@ -718,8 +879,8 @@
 
     .m3-switch {
       position: relative;
-      width: 46px;
-      height: 26px;
+      width: 52px;
+      height: 30px;
       flex-shrink: 0;
     }
 
@@ -735,44 +896,54 @@
       background: var(--md-surface-container-highest);
       border: 1.5px solid var(--md-outline);
       border-radius: var(--md-shape-full);
-      transition: 0.18s;
+      transition: background 0.22s ease, border-color 0.22s ease;
       cursor: pointer;
     }
 
     .m3-switch-track:before {
       content: "";
       position: absolute;
-      width: 15px;
-      height: 15px;
-      left: 4px;
-      top: 4px;
+      width: 16px;
+      height: 16px;
+      left: 5px;
+      top: 5.5px;
       background: var(--md-on-surface-variant);
       border-radius: 50%;
-      transition: 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--md-primary);
+      transition: transform 0.24s var(--spring-expressive), width 0.2s ease, height 0.2s ease, background 0.2s ease;
     }
 
     .m3-switch input:checked + .m3-switch-track {
       background: var(--md-primary);
       border-color: var(--md-primary);
+      box-shadow: 0 2px 10px var(--md-primary-glow);
     }
 
     .m3-switch input:checked + .m3-switch-track:before {
-      width: 18px;
-      height: 18px;
-      left: 22px;
+      content: "✓";
+      width: 22px;
+      height: 22px;
+      left: 4px;
       top: 2.5px;
+      transform: translateX(20px);
       background: var(--md-on-primary);
     }
 
-    /* Buttons */
+    /* Android 17 Expressive Tactile Buttons */
     .m3-btn {
       position: relative;
       overflow: hidden;
       border: none;
       border-radius: var(--md-shape-full);
-      padding: 0 13px;
-      min-height: 36px;
-      font-size: 12px;
+      padding: 0 15px;
+      min-height: 40px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -780,22 +951,23 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
-      transition: transform 0.1s ease, opacity 0.15s ease;
+      transition: transform 0.2s var(--spring-expressive), opacity 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
     .m3-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.955);
     }
 
     .m3-btn-filled {
       background: var(--md-primary);
       color: var(--md-on-primary);
+      box-shadow: 0 4px 14px var(--md-primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
     }
 
     .m3-btn-tonal {
-      background: var(--md-secondary-container);
+      background: rgba(255, 255, 255, 0.085);
       color: var(--md-on-secondary-container);
-      border: 1px solid var(--md-outline-variant);
+      border: 1px solid rgba(255, 255, 255, 0.11);
     }
 
     .m3-btn-outlined {
@@ -807,6 +979,7 @@
     .m3-btn-danger {
       background: var(--md-error-container);
       color: var(--md-error);
+      border: 1px solid rgba(255, 180, 171, 0.24);
     }
 
     .m3-btn-warn {
@@ -816,9 +989,9 @@
     }
 
     .m3-btn-sm {
-      min-height: 31px;
-      padding: 0 10px;
-      font-size: 11px;
+      min-height: 34px;
+      padding: 0 12px;
+      font-size: 11.5px;
     }
 
     .ripple-el {
@@ -871,38 +1044,58 @@
     }
 
     .accent-chip {
+      position: relative;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
+      gap: 7px;
+      padding: 7px 12px;
+      min-height: 36px;
       border-radius: var(--md-shape-full);
       background: var(--md-surface-container-low);
       border: 1px solid var(--md-outline-variant);
       color: var(--md-on-surface);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--spring-expressive), box-shadow 0.2s ease;
+    }
+
+    .accent-chip:active {
+      transform: scale(0.95);
     }
 
     .accent-chip.active {
       border-color: var(--md-primary);
-      background: var(--md-surface-container-highest);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      box-shadow: 0 4px 12px var(--md-primary-glow);
     }
 
     .accent-swatch {
-      width: 11px;
-      height: 11px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
     }
 
     /* IDE & Debugger Page */
     .ide-files-card {
-      width: 205px;
+      width: 215px;
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       min-height: 0;
+    }
+
+    #tab-ide.ide-zen .ide-files-card,
+    #tab-ide.ide-zen .ide-ai-card {
+      display: none !important;
+    }
+
+    #tab-ide.ide-zen .ide-editor-card {
+      flex: 1;
     }
 
     .file-list {
@@ -914,7 +1107,7 @@
     }
 
     .file-item {
-      padding: 8px 10px;
+      padding: 6px 8px;
       border-radius: var(--md-shape-sm);
       font-size: 11px;
       color: var(--md-on-surface-variant);
@@ -924,7 +1117,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .file-item.active {
@@ -938,6 +1132,37 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-ext-badge {
+      font-family: monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--md-primary);
+      flex-shrink: 0;
+    }
+
+    .file-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 11px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    .file-del-btn:hover {
+      opacity: 1;
+      color: var(--md-error);
+      background: var(--md-error-container);
     }
 
     .ide-editor-card {
@@ -1087,6 +1312,35 @@
       border-left-color: var(--md-warn);
       background: var(--md-warn-container);
       color: var(--md-warn);
+    }
+
+    .eval-chips {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .eval-bar {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .search-hit-item {
+      padding: 8px 10px;
+      border-radius: var(--md-shape-sm);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.14s ease;
+    }
+
+    .search-hit-item:hover {
+      border-color: var(--md-primary);
     }
 
     .repo-pull-box {
@@ -1321,18 +1575,22 @@
     /* Inputs */
     .m3-input, .m3-select {
       width: 100%;
-      background: var(--md-surface-container-low);
+      background: var(--md-surface-container-lowest);
       border: 1px solid var(--md-outline);
       color: var(--md-on-surface);
-      padding: 8px 11px;
-      border-radius: var(--md-shape-sm);
+      padding: 9px 12px;
+      border-radius: var(--md-shape-md);
+      font-family: var(--font-sans);
       font-size: 12px;
       outline: none;
       user-select: text;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
 
     .m3-input:focus, .m3-select:focus {
       border-color: var(--md-primary);
+      box-shadow: 0 0 0 3px var(--md-primary-container);
+      background: var(--md-surface-container-low);
     }
 
     /* AI Settings Page */
@@ -1400,15 +1658,16 @@
 
     .booster-dialog {
       width: min(740px, 100%);
-      padding: 18px 20px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
-      background: var(--md-surface-container-high);
-      border: 1px solid var(--md-outline);
-      border-radius: var(--md-shape-xl);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
-      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      gap: 14px;
+      background: rgba(26, 31, 43, 0.88);
+      backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--md-shape-2xl);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 28px 70px rgba(0, 0, 0, 0.72);
+      animation: modalPopIn 0.28s var(--spring-expressive);
     }
 
     .telemetry-grid {
@@ -1418,9 +1677,9 @@
     }
 
     .tele-card {
-      padding: 10px 12px;
-      border-radius: var(--md-shape-md);
-      background: var(--md-surface-container-low);
+      padding: 11px 13px;
+      border-radius: var(--md-shape-lg);
+      background: rgba(14, 17, 24, 0.72);
       border: 1px solid var(--md-outline-variant);
     }
 
@@ -1431,7 +1690,9 @@
     }
 
     .tele-card strong {
-      font-size: 18px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
       color: var(--md-primary);
     }
 
@@ -1447,17 +1708,120 @@
     .booster-actions {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 9px;
+      gap: 8px;
     }
 
-    /* Modals & Snackbar */
+    .booster-last-shot {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--md-shape-lg);
+      background: rgba(14, 17, 24, 0.7);
+      border: 1px solid var(--md-outline-variant);
+      cursor: pointer;
+    }
+
+    .booster-last-shot.visible {
+      display: flex;
+    }
+
+    .booster-last-shot img {
+      width: 68px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--md-outline);
+      background: #000;
+    }
+
+    .screenshots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+
+    .screenshot-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px;
+      border-radius: var(--md-shape-lg);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.2s var(--spring-expressive);
+    }
+
+    .screenshot-card:hover {
+      border-color: var(--md-primary);
+      transform: translateY(-2px);
+    }
+
+    .screenshot-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #080A0C;
+    }
+
+    .shot-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .shot-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .shot-badge.ok {
+      color: var(--md-primary);
+      border-color: var(--md-primary-container);
+    }
+
+    .booster-diag-box {
+      display: none;
+      padding: 9px 11px;
+      border-radius: var(--md-shape-md);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-primary-container);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--md-on-surface-variant);
+    }
+
+    .booster-diag-box.visible {
+      display: block;
+    }
+
+    .screenshot-preview-full {
+      width: 100%;
+      max-height: 52vh;
+      object-fit: contain;
+      border-radius: var(--md-shape-md);
+      border: 1px solid var(--md-outline-variant);
+      background: #050709;
+    }
+
+    /* Android 17 Modals & Pill Snackbar */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: rgba(6, 8, 10, 0.76);
-      backdrop-filter: blur(8px);
+      background: rgba(5, 7, 11, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
       align-items: center;
       justify-content: center;
       padding: 18px;
@@ -1471,30 +1835,32 @@
       width: min(560px, 100%);
       max-height: 85vh;
       overflow-y: auto;
-      padding: 18px 20px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      background: var(--md-surface-container-highest);
-      border: 1px solid var(--md-outline);
-      border-radius: var(--md-shape-xl);
-      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      gap: 13px;
+      background: rgba(29, 34, 46, 0.92);
+      backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.65);
+      border-radius: var(--md-shape-2xl);
+      animation: modalPopIn 0.28s var(--spring-expressive);
     }
 
     .m3-snackbar {
       position: fixed;
-      bottom: 18px;
+      bottom: 20px;
       left: 50%;
-      transform: translateX(-50%) translateY(80px);
+      transform: translateX(-50%) translateY(84px);
       z-index: 200;
-      padding: 10px 18px;
-      border-radius: var(--md-shape-md);
-      background: #ECEFF4;
-      color: #111418;
+      padding: 11px 20px;
+      border-radius: var(--md-shape-full);
+      background: rgba(242, 245, 250, 0.96);
+      color: #0D1017;
       font-size: 12.5px;
       font-weight: 700;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      transition: transform 0.22s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.28s var(--spring-expressive);
       pointer-events: none;
     }
 
@@ -1540,10 +1906,10 @@
           <div class="rail-pill">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 3.3l1.35-.95c1.82.56 3.37 1.76 4.38 3.34l-.39 1.34-1.35.46L13 6.7V5.3zm-3.35-.95L11 5.3v1.4L7.01 9.49l-1.35-.46-.39-1.34c1.01-1.58 2.56-2.78 4.38-3.34zM7.08 17.11l-1.14.1C4.73 15.81 4 13.99 4 12c0-.12.01-.23.02-.35l1-.73 1.38.48 1.46 4.34-.78 1.37zm7.42 2.48c-.79.26-1.63.41-2.5.41s-1.71-.15-2.5-.41l-.69-1.49.64-1.1h5.11l.64 1.1-.7 1.49zM14.27 15H9.73l-1.35-4.02L12 8.44l3.63 2.54L14.27 15zm3.79 2.21l-1.14-.1-.79-1.37 1.46-4.34 1.39-.47 1 .73c.01.11.02.22.02.34 0 1.99-.73 3.81-1.94 5.21z"/></svg>
           </div>
-          <span class="rail-label">Хаб</span>
+          <span class="rail-label">Играть</span>
         </button>
 
-        <button class="rail-dest" data-tab="ide" onclick="switchTab('ide')">
+        <button class="rail-dest dev-only" data-tab="ide" onclick="switchTab('ide')">
           <div class="rail-pill">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
           </div>
@@ -1558,7 +1924,7 @@
           <span class="rail-label">Настр.</span>
         </button>
 
-        <button class="rail-dest" data-tab="ai" onclick="switchTab('ai')">
+        <button class="rail-dest dev-only" data-tab="ai" onclick="switchTab('ai')">
           <div class="rail-pill">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H9v-2h2v2zm0-4H9V7h2v6zm4 4h-2v-4h2v4zm0-6h-2V7h2v4z"/></svg>
           </div>
@@ -1574,13 +1940,15 @@
     <div class="m3-main">
       <header class="m3-topbar">
         <div class="topbar-left">
-          <h1 class="topbar-title">COWBALL 27</h1>
-          <span class="m3-assist-chip" id="gpu-cap-chip">WebGL2 • Ready</span>
+          <h1 class="topbar-title">COWBALL</h1>
+          <span class="m3-assist-chip" id="gpu-cap-chip">60 Hz • Готово</span>
+          <span class="m3-assist-chip dev-only" id="hub-storage-chip" title="Занято слотами">💾 0 B</span>
         </div>
 
         <div class="topbar-right">
           <button class="m3-btn m3-btn-filled m3-btn-sm" id="return-match-btn" style="display:none;" onclick="returnToPausedMatch()">▶ В матч</button>
-          <div class="gh-chip" onclick="openGithubModal()" title="История обновлений GitHub">
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openScreenshotsModal()" title="Галерея скриншотов">🖼️ Снимки</button>
+          <div class="gh-chip dev-only" onclick="openGithubModal()" title="История обновлений GitHub">
             <span class="gh-dot"></span>
             <span class="gh-text" id="gh-latest-label">GitHub: проверка...</span>
             <span class="gh-badge" id="gh-update-badge" style="display:none;">Новое</span>
@@ -1591,79 +1959,118 @@
       <!-- TAB 1: GAME HUB -->
       <section id="tab-hub" class="tab-page active">
         <div class="slots-grid">
-          <div class="m3-card m3-card-elevated slot-card">
+          <div class="m3-card m3-card-elevated slot-card" id="official-slot-card">
             <div>
+              <div class="simple-only hero-eyebrow">⚡ Android 17 • WebGL2 Arena</div>
               <div class="slot-head">
-                <span class="slot-title-static">🌐 Official Cowball</span>
-                <span class="slot-pill official">Слот 1 • Web</span>
+                <span class="slot-title-static"><span class="simple-only hero-title-expressive">COWBALL 3D</span><span class="dev-only">🌐 Official Cowball</span></span>
+                <span class="slot-pill official"><span class="simple-only">Официальная игра</span><span class="dev-only">Слот 1 • Web</span></span>
               </div>
-              <div class="slot-meta" style="margin-top:6px;">
-                <span>toniov2.github.io/cowball/</span>
-                <span id="official-cache-status">• Кэш не загружен</span>
+
+              <div class="simple-only" style="margin-top:10px;max-width:74%;">
+                <p style="margin:0;font-size:13px;line-height:1.45;color:#CFD7E6;">
+                  Быстрый 3D-футбол нового поколения. Жмите «Играть», чтобы выйти на стадион без задержек.
+                </p>
+                <div class="hero-features">
+                  <span class="hero-pill">⚡ 60–120 FPS</span>
+                  <span class="hero-pill">🎮 Тач и геймпад</span>
+                  <span class="hero-pill">📶 Офлайн-кэш</span>
+                </div>
+              </div>
+
+              <div class="slot-meta" style="margin-top:10px;">
+                <span class="dev-only">toniov2.github.io/cowball/</span>
+                <span id="official-cache-status">• Готово к запуску</span>
               </div>
             </div>
 
             <div class="m3-progress-wrap" id="official-progress-wrap">
               <div class="m3-linear-track"><div class="m3-linear-indicator" id="official-progress-fill"></div></div>
-              <div class="m3-progress-text" id="official-progress-label">Кэширование движка...</div>
+              <div class="m3-progress-text" id="official-progress-label">Загрузка игры...</div>
             </div>
 
             <div class="slot-actions">
-              <button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('official')">▶ Играть</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshOfficialCache()">↻ Кэш</button>
-              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('official')">Код</button>
+              <button class="m3-btn m3-btn-filled hero-play-btn" style="flex:1;" onclick="launchSlot('official')">▶ Играть сейчас</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshOfficialCache()"><span class="simple-only">📥 Офлайн</span><span class="dev-only">↻ Кэш</span></button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm dev-only" onclick="openSlotInIde('official')">Код</button>
             </div>
           </div>
 
-          <div class="m3-card slot-card" id="card-slot_a"></div>
-          <div class="m3-card slot-card" id="card-slot_b"></div>
-          <div class="m3-card slot-card" id="card-slot_c"></div>
+          <div class="m3-card slot-card dev-only" id="card-slot_a"></div>
+          <div class="m3-card slot-card dev-only" id="card-slot_b"></div>
+          <div class="m3-card slot-card dev-only" id="card-slot_c"></div>
         </div>
 
         <aside class="m3-card tuner-panel">
-          <h2 class="m3-overline">⚡ Быстрый профиль</h2>
+          <h2 class="m3-overline"><span class="simple-only">🎮 Режим игры</span><span class="dev-only">⚡ Быстрый профиль</span></h2>
 
           <div class="preset-stack">
             <button class="m3-preset-card" data-preset="eco" onclick="setPreset('eco')">
               <div>
-                <strong>🔋 Эко • 0.75x DPR</strong>
-                <span>Минимальный нагрев и экономия заряда</span>
+                <strong>🔋 Экономия заряда</strong>
+                <span>Меньше нагрев, дольше работает батарея</span>
               </div>
               <span class="preset-check"></span>
             </button>
             <button class="m3-preset-card active" data-preset="balanced" onclick="setPreset('balanced')">
               <div>
-                <strong>⚖️ Баланс • 1.0x DPR</strong>
-                <span>Стабильные 60 FPS без троттлинга</span>
+                <strong>⚖️ Обычный (Баланс)</strong>
+                <span>Стабильные 60 FPS без перегрева</span>
               </div>
               <span class="preset-check">✓</span>
             </button>
             <button class="m3-preset-card" data-preset="ultra" onclick="setPreset('ultra')">
               <div>
-                <strong>🚀 Ультра • до 120 FPS</strong>
-                <span>Нативный DPR + High-Perf GPU</span>
+                <strong>🚀 Максимум графики</strong>
+                <span>Чёткая картинка и до 120 FPS</span>
               </div>
               <span class="preset-check"></span>
             </button>
           </div>
 
-          <div class="quick-stats-grid">
-            <div class="quick-stat-box"><span>Лимит FPS</span><strong id="hub-stat-fps">Auto (Max)</strong></div>
-            <div class="quick-stat-box"><span>Масштаб HUD</span><strong id="hub-stat-hud">100%</strong></div>
-            <div class="quick-stat-box"><span>Звук игры</span><strong id="hub-stat-audio">Включён</strong></div>
-            <div class="quick-stat-box"><span>Вибрация</span><strong id="hub-stat-haptic">Средняя</strong></div>
+          <div class="setting-block">
+            <span class="setting-label"><span class="simple-only">🎨 Картинка</span><span class="dev-only">🎨 Цветокоррекция WebGL2</span></span>
+            <div class="m3-segmented">
+              <button class="m3-seg-btn active" data-gfxfilter="standard" onclick="setGfxFilter('standard')">Стандарт</button>
+              <button class="m3-seg-btn" data-gfxfilter="vibrant" onclick="setGfxFilter('vibrant')">Яркая</button>
+              <button class="m3-seg-btn dev-only" data-gfxfilter="hdr" onclick="setGfxFilter('hdr')">HDR+</button>
+              <button class="m3-seg-btn" data-gfxfilter="esport" onclick="setGfxFilter('esport')">Кибер</button>
+              <button class="m3-seg-btn" data-gfxfilter="night" onclick="setGfxFilter('night')">Ночь</button>
+            </div>
           </div>
 
-          <button class="m3-btn m3-btn-tonal" style="width:100%;margin-top:auto;" onclick="switchTab('settings')">⚙️ Открыть все настройки →</button>
+          <label class="m3-switch-row simple-only">
+            <div>
+              <div>🔊 Звук в игре</div>
+              <div class="m3-switch-desc">Звук трибун, свистка и ударов</div>
+            </div>
+            <span class="m3-switch">
+              <input type="checkbox" id="toggle-hub-sound" checked onchange="setMuteAudio(!this.checked)" />
+              <span class="m3-switch-track"></span>
+            </span>
+          </label>
+
+          <div class="quick-stats-grid dev-only">
+            <div class="quick-stat-box"><span>Лимит FPS</span><strong id="hub-stat-fps">Auto (Max)</strong></div>
+            <div class="quick-stat-box"><span>Auto-DPR</span><strong id="hub-stat-dynres">Вкл (60 FPS)</strong></div>
+            <div class="quick-stat-box"><span>Анизотропия</span><strong id="hub-stat-aniso">4x AF</strong></div>
+            <div class="quick-stat-box"><span>Звук • HUD</span><strong id="hub-stat-audio">Вкл • 100%</strong></div>
+          </div>
+
+          <button class="m3-btn m3-btn-tonal" style="width:100%;margin-top:auto;" onclick="switchTab('settings')"><span class="simple-only">⚙️ Все настройки →</span><span class="dev-only">⚙️ Все настройки и графика →</span></button>
         </aside>
       </section>
 
       <!-- TAB 2: IDE & AI DEBUGGER -->
       <section id="tab-ide" class="tab-page">
         <aside class="m3-card ide-files-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
             <span class="m3-overline">📂 Проект</span>
-            <span id="ide-file-count" style="font-size:10px;color:var(--md-on-surface-variant);font-weight:700;">0 ф.</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span id="ide-file-count" style="font-size:10px;color:var(--md-on-surface-variant);font-weight:700;">0 ф.</span>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="promptNewFile()" title="Создать файл">+ Файл</button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="exportSlot(state.ideSlot)" title="Экспорт слота в ZIP">📤</button>
+            </div>
           </div>
           <select class="m3-select" id="ide-slot-select" onchange="loadSlotFiles(this.value)">
             <option value="slot_a">Слот A (Репо / ZIP)</option>
@@ -1681,6 +2088,8 @@
             </div>
           </div>
 
+          <input class="m3-input" id="ide-file-filter" placeholder="Фильтр файлов..." style="padding:5px 8px;font-size:11px;" oninput="renderIdeFileList()" />
+
           <div class="file-list" id="ide-file-list">
             <div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Нет файлов в слоте.</div>
           </div>
@@ -1688,15 +2097,19 @@
 
         <div class="m3-card ide-editor-card">
           <div class="editor-toolbar">
-            <span id="ide-current-file" style="font-size:12px;font-weight:700;color:var(--md-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Файл не выбран</span>
+            <span id="ide-current-file" style="font-size:12px;font-weight:700;color:var(--md-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;">Файл не выбран</span>
             <span class="dirty-dot" id="ide-dirty-dot">● Изменён</span>
             <div style="flex:1;"></div>
-            <input class="m3-input" id="ide-search-input" placeholder="Поиск..." style="width:105px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="findInCode()">Найти</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="formatJsonCode()" title="Форматировать JSON">{ } JSON</button>
+            <input class="m3-input" id="ide-search-input" placeholder="В файле..." style="width:92px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="findInCode()" title="Найти в файле">Найти</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGlobalSearch()" title="Поиск по всем файлам проекта">🔎 Проект</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="formatJsonCode()" title="Форматировать JSON">{ }</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorUndo()" title="Отменить">↩</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorRedo()" title="Повторить">↪</button>
             <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()">💾 Сохр.</button>
-            <button class="m3-btn m3-btn-warn m3-btn-sm" onclick="restoreCurrentBackup()">↩ Бэкап</button>
+            <button class="m3-btn m3-btn-warn m3-btn-sm" onclick="restoreCurrentBackup()" title="Откат к резервной копии">Бэкап</button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runCurrentSlotTest()">▶ Тест</button>
+            <button class="m3-btn m3-btn-outlined m3-btn-sm" id="btn-ide-zen" onclick="toggleIdeZen()" title="Полноэкранный режим кода">⛶</button>
           </div>
 
           <div class="symbol-bar">
@@ -1713,12 +2126,12 @@
 
           <div class="code-box">
             <div class="line-gutter" id="line-gutter">1</div>
-            <textarea id="code-textarea" spellcheck="false" oninput="onEditorInput()" onkeyup="updateCursorPos()" onclick="updateCursorPos()" onscroll="syncGutterScroll()" placeholder="Выберите файл (.ts, .js, .html, .css, .json, .glsl) слева или скачайте репозиторий GitHub..."></textarea>
+            <textarea id="code-textarea" spellcheck="false" onkeydown="onEditorKeyDown(event)" oninput="onEditorInput()" onkeyup="updateCursorPos()" onclick="updateCursorPos()" onscroll="syncGutterScroll()" placeholder="Выберите файл (.ts, .js, .html, .css, .json, .glsl) слева или скачайте репозиторий GitHub..."></textarea>
           </div>
 
           <div class="editor-statusbar">
             <span id="cursor-status">Стр 1, Кол 1</span>
-            <span>UTF-8 • Бэкап в _backups/</span>
+            <span>Tab = 2 пробела • UTF-8 • Бэкап в _backups/</span>
           </div>
         </div>
 
@@ -1775,7 +2188,7 @@
             </div>
           </div>
 
-          <div id="pane-console" style="display:none;flex-direction:column;gap:8px;flex:1;min-height:0;">
+          <div id="pane-console" style="display:none;flex-direction:column;gap:7px;flex:1;min-height:0;">
             <div style="display:flex;gap:6px;align-items:center;">
               <div class="m3-segmented" style="flex:1;">
                 <button class="m3-seg-btn active" data-filter="all" onclick="setLogFilter('all')">Все</button>
@@ -1784,39 +2197,48 @@
               </div>
               <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearConsoleLogs()">Очист.</button>
             </div>
+            <div class="eval-chips">
+              <button class="sym-btn" onclick="evalPresetJs('canvas')">🎨 Canvas/WebGL</button>
+              <button class="sym-btn" onclick="evalPresetJs('memory')">🧠 JS Memory</button>
+              <button class="sym-btn" onclick="evalPresetJs('dom')">🌐 URL & DOM</button>
+            </div>
             <div class="console-feed" id="console-feed"></div>
+            <div class="eval-bar">
+              <input class="m3-input" id="console-eval-input" placeholder="> Выражение JS в игре (live eval)..." style="flex:1;font-family:monospace;font-size:11px;padding:6px 9px;" onkeydown="if(event.key==='Enter') evalGameJs()" />
+              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="evalGameJs()">▶ Eval</button>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: FULL SETTINGS -->
+      <!-- TAB 3: SETTINGS -->
       <section id="tab-settings" class="tab-page">
         <div class="settings-grid">
-          <!-- Column 1: Graphics & Engine -->
+          <!-- Column 1: Graphics & Audio -->
           <div class="m3-card settings-col">
-            <h2 class="m3-overline">🎮 Графика и WebGL2</h2>
+            <h2 class="m3-overline">🎮 Графика и звук</h2>
 
             <div class="setting-block">
-              <span class="setting-label">Профиль рендера</span>
+              <span class="setting-label">Качество графики</span>
               <div class="m3-segmented">
-                <button class="m3-seg-btn" data-preset="eco" onclick="setPreset('eco')">Эко</button>
-                <button class="m3-seg-btn active" data-preset="balanced" onclick="setPreset('balanced')">Баланс</button>
-                <button class="m3-seg-btn" data-preset="ultra" onclick="setPreset('ultra')">Ультра</button>
+                <button class="m3-seg-btn" data-preset="eco" onclick="setPreset('eco')">Экономия</button>
+                <button class="m3-seg-btn active" data-preset="balanced" onclick="setPreset('balanced')">Обычный</button>
+                <button class="m3-seg-btn" data-preset="ultra" onclick="setPreset('ultra')">Макс.</button>
               </div>
             </div>
 
             <div class="setting-block">
-              <span class="setting-label">Лимит частоты кадров (FPS Cap)</span>
+              <span class="setting-label">Плавность кадров (FPS)</span>
               <div class="m3-segmented">
-                <button class="m3-seg-btn active" data-fps="0" onclick="setFpsLimit(0)">Auto</button>
-                <button class="m3-seg-btn" data-fps="30" onclick="setFpsLimit(30)">30</button>
+                <button class="m3-seg-btn active" data-fps="0" onclick="setFpsLimit(0)">Авто</button>
+                <button class="m3-seg-btn dev-only" data-fps="30" onclick="setFpsLimit(30)">30</button>
                 <button class="m3-seg-btn" data-fps="60" onclick="setFpsLimit(60)">60</button>
                 <button class="m3-seg-btn" data-fps="90" onclick="setFpsLimit(90)">90</button>
                 <button class="m3-seg-btn" data-fps="120" onclick="setFpsLimit(120)">120</button>
               </div>
             </div>
 
-            <div class="setting-block">
+            <div class="setting-block dev-only">
               <span class="setting-label">Масштаб рендера (DPR Override)</span>
               <div class="m3-segmented">
                 <button class="m3-seg-btn active" data-dpr="auto" onclick="setDprScale('auto')">Авто</button>
@@ -1827,7 +2249,60 @@
               </div>
             </div>
 
+            <div class="setting-block">
+              <span class="setting-label">Цвета арены</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn active" data-gfxfilter="standard" onclick="setGfxFilter('standard')">Стандарт</button>
+                <button class="m3-seg-btn" data-gfxfilter="vibrant" onclick="setGfxFilter('vibrant')">Яркая</button>
+                <button class="m3-seg-btn dev-only" data-gfxfilter="hdr" onclick="setGfxFilter('hdr')">HDR+</button>
+                <button class="m3-seg-btn" data-gfxfilter="esport" onclick="setGfxFilter('esport')">Кибер</button>
+                <button class="m3-seg-btn" data-gfxfilter="night" onclick="setGfxFilter('night')">Ночь</button>
+              </div>
+            </div>
+
+            <div class="setting-block dev-only">
+              <span class="setting-label">Анизотропная фильтрация текстур</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn" data-aniso="1" onclick="setAnisoLevel(1)">1x (Выкл)</button>
+                <button class="m3-seg-btn active" data-aniso="4" onclick="setAnisoLevel(4)">4x (Баланс)</button>
+                <button class="m3-seg-btn" data-aniso="8" onclick="setAnisoLevel(8)">8x (Чётко)</button>
+              </div>
+            </div>
+
             <label class="m3-switch-row">
+              <div>
+                <div>Затемнение по краям (Виньетка)</div>
+                <div class="m3-switch-desc">Делает центр поля выразительнее</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-vignette" onchange="setVignette(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row dev-only">
+              <div>
+                <div>Мгновенный дисковый кэш (Cache-First)</div>
+                <div class="m3-switch-desc">Отдаёт JS/GLB/текстуры Official мгновенно с диска</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-fastcache" checked onchange="setSettingBool('fastCacheFirst', this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row dev-only">
+              <div>
+                <div>Адаптивное разрешение (Auto-DPR)</div>
+                <div class="m3-switch-desc">Авто-снижение рендера при просадке ниже 42 FPS</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-dynres" checked onchange="setAutoDynamicRes(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="m3-switch-row dev-only">
               <div>
                 <div>Сглаживание MSAA (Antialias)</div>
                 <div class="m3-switch-desc">Гладкие края 3D-моделей в WebGL</div>
@@ -1840,22 +2315,22 @@
 
             <label class="m3-switch-row">
               <div>
-                <div>Отключить звук в игре (Mute)</div>
-                <div class="m3-switch-desc">Блокирует AudioContext и медиа-звук</div>
+                <div>Отключить звук в игре</div>
+                <div class="m3-switch-desc">Без звука свистка, мяча и трибун</div>
               </div>
               <span class="m3-switch">
-                <input type="checkbox" id="toggle-mute" onchange="setSettingBool('muteAudio', this.checked)" />
+                <input type="checkbox" id="toggle-mute" onchange="setMuteAudio(this.checked)" />
                 <span class="m3-switch-track"></span>
               </span>
             </label>
           </div>
 
-          <!-- Column 2: Controls, HUD & Haptics -->
+          <!-- Column 2: Controls, Theme & Mode -->
           <div class="m3-card settings-col">
-            <h2 class="m3-overline">🕹️ Управление и HUD</h2>
+            <h2 class="m3-overline">🕹️ Управление и вид</h2>
 
             <div class="setting-block">
-              <span class="setting-label">Масштаб кнопок в игре</span>
+              <span class="setting-label">Размер кнопок в игре</span>
               <div class="m3-segmented">
                 <button class="m3-seg-btn" data-scale="0.85" onclick="setUiScale('0.85')">85%</button>
                 <button class="m3-seg-btn active" data-scale="1.0" onclick="setUiScale('1.0')">100%</button>
@@ -1866,8 +2341,8 @@
 
             <label class="m3-switch-row">
               <div>
-                <div>Виброотдача (Haptics)</div>
-                <div class="m3-switch-desc">Тактильный отклик при ударе и кликах</div>
+                <div>Виброотдача</div>
+                <div class="m3-switch-desc">Лёгкая вибрация при ударе и нажатиях</div>
               </div>
               <span class="m3-switch">
                 <input type="checkbox" id="toggle-haptics" checked onchange="toggleHaptics(this.checked)" />
@@ -1886,8 +2361,8 @@
 
             <div class="m3-switch-row">
               <div style="display:flex;align-items:center;gap:8px;flex:1;">
-                <span>🎮 Геймпад BT/USB</span>
-                <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGamepadTester()">Тестер</button>
+                <span>🎮 Геймпад</span>
+                <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGamepadTester()">Проверить</button>
               </div>
               <span class="m3-switch">
                 <input type="checkbox" id="toggle-gamepad" checked onchange="toggleGamepad(this.checked)" />
@@ -1895,7 +2370,7 @@
               </span>
             </div>
 
-            <label class="m3-switch-row">
+            <label class="m3-switch-row dev-only">
               <div>
                 <div>Авто-прозрачность FPS-пилюли</div>
                 <div class="m3-switch-desc">Приглушать панель поверх игры через 3.5 сек</div>
@@ -1908,29 +2383,46 @@
 
             <label class="m3-switch-row">
               <div>
-                <div>Защита от жеста «Назад»</div>
-                <div class="m3-switch-desc">Двойное нажатие для выхода из матча</div>
+                <div>Защита от случайного выхода</div>
+                <div class="m3-switch-desc">Двойное нажатие «Назад» во время матча</div>
               </div>
               <span class="m3-switch">
                 <input type="checkbox" id="toggle-backguard" checked onchange="setSettingBool('backGuard', this.checked)" />
                 <span class="m3-switch-track"></span>
               </span>
             </label>
-          </div>
-
-          <!-- Column 3: Appearance, IDE & Maintenance -->
-          <div class="m3-card settings-col">
-            <h2 class="m3-overline">🎨 Тема, IDE и Система</h2>
 
             <div class="setting-block">
-              <span class="setting-label">Акцентный цвет интерфейса</span>
+              <span class="setting-label">Цвет оформления</span>
               <div class="accent-dots">
-                <button class="accent-chip active" data-accent="emerald" onclick="setAccentTheme('emerald')"><span class="accent-swatch" style="background:#3DDC84;"></span>Emerald</button>
-                <button class="accent-chip" data-accent="cobalt" onclick="setAccentTheme('cobalt')"><span class="accent-swatch" style="background:#6AB7FF;"></span>Cobalt</button>
-                <button class="accent-chip" data-accent="amber" onclick="setAccentTheme('amber')"><span class="accent-swatch" style="background:#FFB74D;"></span>Amber</button>
-                <button class="accent-chip" data-accent="amethyst" onclick="setAccentTheme('amethyst')"><span class="accent-swatch" style="background:#C49BFF;"></span>Amethyst</button>
+                <button class="accent-chip active" data-accent="emerald" onclick="setAccentTheme('emerald')"><span class="accent-swatch" style="background:#3DDC84;"></span>Зелёный</button>
+                <button class="accent-chip" data-accent="cobalt" onclick="setAccentTheme('cobalt')"><span class="accent-swatch" style="background:#6AB7FF;"></span>Синий</button>
+                <button class="accent-chip" data-accent="amethyst" onclick="setAccentTheme('amethyst')"><span class="accent-swatch" style="background:#C49BFF;"></span>Фиолет</button>
+                <button class="accent-chip" data-accent="coral" onclick="setAccentTheme('coral')"><span class="accent-swatch" style="background:#FF8A98;"></span>Коралл</button>
+                <button class="accent-chip" data-accent="amber" onclick="setAccentTheme('amber')"><span class="accent-swatch" style="background:#FFB74D;"></span>Янтарь</button>
               </div>
             </div>
+
+            <label class="m3-switch-row" style="border-color:var(--md-outline);">
+              <div>
+                <div>🛠️ Режим разработчика</div>
+                <div class="m3-switch-desc">Открывает IDE, ZIP-слоты, AI-отладчик и профи-настройки</div>
+              </div>
+              <span class="m3-switch">
+                <input type="checkbox" id="toggle-devmode" onchange="setAdvancedMode(this.checked)" />
+                <span class="m3-switch-track"></span>
+              </span>
+            </label>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="flex:1;" onclick="clearOfficialCacheBtn()">🧹 Очистить кэш</button>
+              <button class="m3-btn m3-btn-danger m3-btn-sm" style="flex:1;" onclick="resetAllSettings()">🔄 Сбросить</button>
+            </div>
+          </div>
+
+          <!-- Column 3: Developer IDE & System -->
+          <div class="m3-card settings-col dev-only">
+            <h2 class="m3-overline">💻 IDE, AI и Система</h2>
 
             <div class="setting-block">
               <span class="setting-label">Размер шрифта в IDE</span>
@@ -1976,11 +2468,6 @@
 
             <div class="quick-stat-box" id="device-diag-box" style="font-size:11px;color:var(--md-on-surface-variant);">
               Устройство: загрузка...
-            </div>
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="flex:1;" onclick="clearOfficialCacheBtn()">🧹 Очистить кэш</button>
-              <button class="m3-btn m3-btn-danger m3-btn-sm" style="flex:1;" onclick="resetAllSettings()">🔄 Сброс настроек</button>
             </div>
           </div>
         </div>
@@ -2059,28 +2546,92 @@
     <div class="booster-dialog">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <strong style="font-size:16px;color:var(--md-on-surface);">⚡ COWBALL GAME BOOSTER</strong>
+          <strong style="font-family:var(--font-display);font-size:17px;letter-spacing:0.2px;color:var(--md-on-surface);"><span class="simple-only">⏸️ ПАУЗА МАТЧА</span><span class="dev-only">⚡ COWBALL GAME BOOSTER</span></strong>
           <div style="font-size:11.5px;color:var(--md-on-surface-variant);" id="booster-slot-label">Активный матч</div>
         </div>
         <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeBooster()">✕ В игру</button>
       </div>
 
       <div class="telemetry-grid">
-        <div class="tele-card"><span>Текущий FPS</span><strong id="tele-fps">60</strong></div>
-        <div class="tele-card"><span>RAM процесса</span><strong id="tele-ram">0 MB</strong></div>
+        <div class="tele-card">
+          <span>FPS <span class="dev-only">(<span id="tele-frametime">16 мс</span>)</span></span>
+          <strong id="tele-fps">60</strong>
+          <span class="dev-only" style="margin-top:2px;font-size:10px;">1% Low <b id="tele-low1">60</b> • DPR <b id="tele-dpr">100%</b></span>
+        </div>
+        <div class="tele-card dev-only"><span>RAM процесса</span><strong id="tele-ram">0 MB</strong></div>
         <div class="tele-card"><span>Батарея</span><strong id="tele-temp">32.0°C</strong></div>
-        <div class="tele-card"><span>Сессия</span><strong id="tele-time">00:00</strong></div>
+        <div class="tele-card"><span>Время</span><strong id="tele-time">00:00</strong></div>
       </div>
 
-      <canvas id="fps-sparkline" width="680" height="60"></canvas>
+      <canvas id="fps-sparkline" class="dev-only" width="680" height="60"></canvas>
+
+      <div id="booster-diag-box" class="booster-diag-box dev-only"></div>
+
+      <div class="booster-last-shot" id="booster-last-shot" onclick="openScreenshotsModal()">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img id="booster-last-shot-img" alt="Последний скриншот" />
+          <div>
+            <strong style="font-size:12px;color:var(--md-on-surface);">Последний снимок сохранён</strong>
+            <div id="booster-last-shot-meta" style="font-size:10.5px;color:var(--md-on-surface-variant);">Нажмите, чтобы открыть галерею снимков</div>
+          </div>
+        </div>
+        <span style="font-size:12px;color:var(--md-primary);font-weight:700;">Открыть →</span>
+      </div>
 
       <div class="booster-actions">
-        <button class="m3-btn m3-btn-tonal" onclick="boosterClearRam()">🧹 Очистить RAM</button>
+        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterClearRam()">🧹 Очистить RAM</button>
         <button class="m3-btn m3-btn-tonal" onclick="boosterScreenshot()">📸 Скриншот</button>
-        <button class="m3-btn m3-btn-filled" onclick="boosterOpenIde()">💻 Консоль и AI</button>
+        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterRunCheckAndShot()">🧪 Тест + Снимок</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-gfx-btn" onclick="boosterCycleGfx()">🎨 Графика: Стандарт</button>
+        <button class="m3-btn m3-btn-tonal dev-only" id="booster-dynres-btn" onclick="boosterToggleDynRes()">📐 Auto-DPR: Вкл</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-mute-btn" onclick="boosterToggleMute()">🔊 Звук: Вкл</button>
+        <button class="m3-btn m3-btn-tonal" onclick="openScreenshotsModal()">🖼️ Галерея</button>
+        <button class="m3-btn m3-btn-filled dev-only" onclick="boosterOpenIde()">💻 Консоль и AI</button>
         <button class="m3-btn m3-btn-outlined" onclick="boosterRestart()">↻ Перезапуск</button>
-        <button class="m3-btn m3-btn-danger" id="booster-exit-btn" style="grid-column: span 2;" onclick="boosterExitHub()">🏠 В главное меню</button>
+        <button class="m3-btn m3-btn-danger simple-only js-booster-exit-btn" onclick="boosterExitHub()">🏠 В меню</button>
       </div>
+      <div class="dev-only" style="display:flex;justify-content:flex-end;">
+        <button class="m3-btn m3-btn-danger m3-btn-sm js-booster-exit-btn" id="booster-exit-btn" onclick="boosterExitHub()">🏠 Выйти в меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Screenshots Gallery Modal -->
+  <div class="modal-backdrop" id="modal-screenshots">
+    <div class="modal-card" style="width:min(680px, 100%);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="font-size:15px;color:var(--md-on-surface);">🖼️ Галерея скриншотов матча</strong>
+        <div style="display:flex;gap:6px;">
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshScreenshotsGallery()">↻</button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-screenshots')">✕</button>
+        </div>
+      </div>
+      <div id="screenshot-inspect-wrap" style="display:none;flex-direction:column;gap:8px;">
+        <img id="screenshot-inspect-img" class="screenshot-preview-full" alt="Просмотр скриншота" />
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="screenshot-inspect-meta" style="font-size:11.5px;color:var(--md-on-surface-variant);"></span>
+          <div style="display:flex;gap:6px;">
+            <button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteCurrentScreenshot()">🗑️ Удалить</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeScreenshotInspect()">← К списку</button>
+          </div>
+        </div>
+      </div>
+      <div id="screenshots-grid" class="screenshots-grid"></div>
+    </div>
+  </div>
+
+  <!-- Global Project-Wide Search Modal -->
+  <div class="modal-backdrop" id="modal-global-search">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;color:var(--md-on-surface);">🔎 Поиск по всем файлам проекта</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-global-search')">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input class="m3-input" id="global-search-query" placeholder="Имя функции, переменная, шейдер, ошибка..." onkeydown="if(event.key==='Enter') runGlobalSearch()" />
+        <button class="m3-btn m3-btn-filled" onclick="runGlobalSearch()">Найти</button>
+      </div>
+      <div id="global-search-results" style="display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;font-size:11.5px;">Введите запрос и нажмите «Найти».</div>
     </div>
   </div>
 
@@ -2120,24 +2671,29 @@
 
     const ACCENT_PALETTES = {
       emerald: {
-        primary: '#3DDC84', onPrimary: '#042915',
-        container: 'rgba(61, 220, 132, 0.16)', onContainer: '#A6F4C5',
-        glow: 'rgba(61, 220, 132, 0.14)'
+        primary: '#3DDC84', onPrimary: '#032613',
+        container: 'rgba(61, 220, 132, 0.17)', onContainer: '#B5F8D0',
+        glow: 'rgba(61, 220, 132, 0.18)'
       },
       cobalt: {
         primary: '#6AB7FF', onPrimary: '#03233E',
-        container: 'rgba(106, 183, 255, 0.16)', onContainer: '#CBE6FF',
-        glow: 'rgba(106, 183, 255, 0.14)'
+        container: 'rgba(106, 183, 255, 0.18)', onContainer: '#D1EAFF',
+        glow: 'rgba(106, 183, 255, 0.18)'
       },
       amber: {
         primary: '#FFB74D', onPrimary: '#362000',
-        container: 'rgba(255, 183, 77, 0.16)', onContainer: '#FFE0B2',
-        glow: 'rgba(255, 183, 77, 0.14)'
+        container: 'rgba(255, 183, 77, 0.18)', onContainer: '#FFE4BC',
+        glow: 'rgba(255, 183, 77, 0.18)'
       },
       amethyst: {
         primary: '#C49BFF', onPrimary: '#290E4F',
-        container: 'rgba(196, 155, 255, 0.16)', onContainer: '#EAD8FF',
-        glow: 'rgba(196, 155, 255, 0.14)'
+        container: 'rgba(196, 155, 255, 0.18)', onContainer: '#EDE0FF',
+        glow: 'rgba(196, 155, 255, 0.18)'
+      },
+      coral: {
+        primary: '#FF8A98', onPrimary: '#450A14',
+        container: 'rgba(255, 138, 152, 0.18)', onContainer: '#FFD9DE',
+        glow: 'rgba(255, 138, 152, 0.18)'
       }
     };
 
@@ -2149,6 +2705,11 @@
       dprScale: 'auto',
       fpsLimit: 0,
       antialias: true,
+      gfxFilter: 'standard',
+      vignette: false,
+      fastCacheFirst: true,
+      autoDynamicRes: true,
+      anisoLevel: 4,
       hapticStrength: 'medium',
       muteAudio: false,
       autoFadeHud: true,
@@ -2156,6 +2717,7 @@
       autoCrashBanner: true,
       autoCheckGithub: true,
       accentTheme: 'emerald',
+      advancedMode: false,
       ideFontSize: '12px',
       ideWrap: false,
       slotMeta: {},
@@ -2166,6 +2728,8 @@
       ideFile: '',
       ideOriginalContent: '',
       ideDirty: false,
+      ideFilesCache: [],
+      ideZen: false,
       logs: [],
       logFilter: 'all',
       pendingPatches: [],
@@ -2181,6 +2745,9 @@
       boosterTeleTimer: null,
       exitConfirmPending: false,
       gamepadLoopId: null,
+      lastShotUrl: '',
+      screenshotGallery: [],
+      currentShotIdx: -1,
       ai: {
         provider: 'gemini',
         apiKey: '',
@@ -2310,9 +2877,9 @@
         } catch (_) {}
       }
       document.getElementById('rail-hz-chip').textContent = hz + ' Hz';
-      document.getElementById('gpu-cap-chip').textContent = `${hz} Hz • ${gpuName}`;
+      document.getElementById('gpu-cap-chip').textContent = state.advancedMode ? `${hz} Hz • ${gpuName}` : `${hz} Hz • Готово`;
       document.getElementById('device-diag-box').innerHTML =
-        `<b>Устройство:</b> ${escapeHtml(model)} (SDK ${sdk})<br><b>Экран:</b> ${hz} Hz • <b>GPU:</b> ${escapeHtml(gpuName)}`;
+        `<b>Устройство:</b> ${escapeHtml(model)} (SDK ${sdk})<br><b>Экран:</b> ${hz} Hz • <b>GPU:</b> ${escapeHtml(gpuName)}<br><b>Движок:</b> WebGL2 High-Perf • Renderer Priority: IMPORTANT`;
     }
 
     function loadSavedState() {
@@ -2345,6 +2912,11 @@
         dprScale: state.dprScale,
         fpsLimit: state.fpsLimit,
         antialias: state.antialias,
+        gfxFilter: state.gfxFilter,
+        vignette: !!state.vignette,
+        fastCacheFirst: state.fastCacheFirst !== false,
+        autoDynamicRes: state.autoDynamicRes,
+        anisoLevel: state.anisoLevel,
         hapticStrength: state.hapticStrength,
         muteAudio: state.muteAudio,
         autoFadeHud: state.autoFadeHud,
@@ -2352,6 +2924,7 @@
         autoCrashBanner: state.autoCrashBanner,
         autoCheckGithub: state.autoCheckGithub,
         accentTheme: state.accentTheme,
+        advancedMode: !!state.advancedMode,
         ideFontSize: state.ideFontSize,
         ideWrap: state.ideWrap,
         slotMeta: state.slotMeta,
@@ -2364,10 +2937,15 @@
     }
 
     function applyAllSettingsToUi() {
+      setAdvancedMode(!!state.advancedMode, true);
       setPreset(state.preset, true);
       setUiScale(state.uiScale, true);
       setFpsLimit(state.fpsLimit, true);
       setDprScale(state.dprScale, true);
+      setGfxFilter(state.gfxFilter, true);
+      setVignette(!!state.vignette, true);
+      setAnisoLevel(state.anisoLevel, true);
+      setAutoDynamicRes(state.autoDynamicRes !== false, true);
       setHapticStrength(state.hapticStrength, true);
       setAccentTheme(state.accentTheme, true);
       setIdeFontSize(state.ideFontSize, true);
@@ -2376,7 +2954,12 @@
       document.getElementById('toggle-haptics').checked = state.haptics !== false;
       document.getElementById('toggle-gamepad').checked = state.gamepad !== false;
       document.getElementById('toggle-antialias').checked = state.antialias !== false;
+      document.getElementById('toggle-vignette').checked = !!state.vignette;
+      document.getElementById('toggle-fastcache').checked = state.fastCacheFirst !== false;
+      document.getElementById('toggle-dynres').checked = state.autoDynamicRes !== false;
       document.getElementById('toggle-mute').checked = !!state.muteAudio;
+      const hubSound = document.getElementById('toggle-hub-sound');
+      if (hubSound) hubSound.checked = !state.muteAudio;
       document.getElementById('toggle-autofade').checked = state.autoFadeHud !== false;
       document.getElementById('toggle-backguard').checked = state.backGuard !== false;
       document.getElementById('toggle-crashbanner').checked = state.autoCrashBanner !== false;
@@ -2385,12 +2968,110 @@
       updateHubQuickSummary();
     }
 
+    function setAdvancedMode(enabled, silent) {
+      state.advancedMode = !!enabled;
+      document.body.classList.toggle('dev-mode', state.advancedMode);
+      const tog = document.getElementById('toggle-devmode');
+      if (tog) tog.checked = state.advancedMode;
+      if (!state.advancedMode) {
+        const activeTab = document.querySelector('.tab-page.active');
+        if (activeTab && (activeTab.id === 'tab-ide' || activeTab.id === 'tab-ai')) {
+          switchTab('hub');
+        }
+      }
+      if (Native && Native.setAdvancedModeLive) {
+        try { Native.setAdvancedModeLive(state.advancedMode); } catch (_) {}
+      }
+      renderOfficialCacheStatus();
+      if (!silent) {
+        persistState();
+        detectHardwareInfo();
+        showToast(state.advancedMode ? '🛠️ Режим разработчика включён' : '✨ Включён простой режим');
+      }
+    }
+
+    function setMuteAudio(muted) {
+      state.muteAudio = !!muted;
+      const tMute = document.getElementById('toggle-mute');
+      if (tMute) tMute.checked = state.muteAudio;
+      const hubSound = document.getElementById('toggle-hub-sound');
+      if (hubSound) hubSound.checked = !state.muteAudio;
+      updateBoosterMuteBtn();
+      updateHubQuickSummary();
+      persistState();
+      if (Native && Native.toggleGameMuteLive) {
+        try { Native.toggleGameMuteLive(state.muteAudio); } catch (_) {}
+      }
+    }
+
+    const GFX_FILTER_LABELS = {
+      standard: 'Стандарт',
+      vibrant: 'Сочная',
+      hdr: 'HDR+',
+      esport: 'Кибер',
+      night: 'Ночь'
+    };
+
     function updateHubQuickSummary() {
       document.getElementById('hub-stat-fps').textContent = state.fpsLimit > 0 ? `${state.fpsLimit} FPS` : 'Auto (Max)';
-      document.getElementById('hub-stat-hud').textContent = Math.round(parseFloat(state.uiScale || '1') * 100) + '%';
-      document.getElementById('hub-stat-audio').textContent = state.muteAudio ? 'Без звука' : 'Включён';
-      const strLabel = { soft: 'Мягкая', medium: 'Средняя', strong: 'Сильная' }[state.hapticStrength] || 'Средняя';
-      document.getElementById('hub-stat-haptic').textContent = state.haptics ? strLabel : 'Выкл.';
+      const drEl = document.getElementById('hub-stat-dynres');
+      if (drEl) drEl.textContent = state.autoDynamicRes !== false ? 'Вкл (<42 FPS)' : 'Фикс. DPR';
+      const anEl = document.getElementById('hub-stat-aniso');
+      if (anEl) anEl.textContent = state.preset === 'eco' ? '1x (Эко)' : `${state.anisoLevel || 4}x AF`;
+      const audEl = document.getElementById('hub-stat-audio');
+      if (audEl) audEl.textContent = (state.muteAudio ? 'Выкл' : 'Вкл') + ' • ' + Math.round(parseFloat(state.uiScale || '1') * 100) + '%';
+    }
+
+    function setVignette(val, silent) {
+      state.vignette = !!val;
+      const tog = document.getElementById('toggle-vignette');
+      if (tog) tog.checked = state.vignette;
+      if (Native && Native.setVignetteLive) {
+        try { Native.setVignetteLive(state.vignette); } catch (_) {}
+      }
+      if (!silent) persistState();
+    }
+
+    function setGfxFilter(mode, silent) {
+      const valid = mode in GFX_FILTER_LABELS ? mode : 'standard';
+      state.gfxFilter = valid;
+      document.querySelectorAll('[data-gfxfilter]').forEach(el => {
+        el.classList.toggle('active', el.dataset.gfxfilter === valid);
+      });
+      if (Native && Native.setGameGraphicsLive) {
+        try { Native.setGameGraphicsLive(valid); } catch (_) {}
+      }
+      updateBoosterGfxBtn();
+      if (!silent) {
+        persistState();
+        showToast('🎨 Графика: ' + GFX_FILTER_LABELS[valid]);
+      }
+    }
+
+    function setAnisoLevel(lvl, silent) {
+      const n = Number(lvl) || 4;
+      state.anisoLevel = [1, 4, 8].includes(n) ? n : 4;
+      document.querySelectorAll('[data-aniso]').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.aniso) === state.anisoLevel);
+      });
+      if (!silent) {
+        persistState();
+        updateHubQuickSummary();
+      }
+    }
+
+    function setAutoDynamicRes(val, silent) {
+      state.autoDynamicRes = !!val;
+      const tog = document.getElementById('toggle-dynres');
+      if (tog) tog.checked = state.autoDynamicRes;
+      if (Native && Native.setDynamicResLive) {
+        try { Native.setDynamicResLive(state.autoDynamicRes); } catch (_) {}
+      }
+      updateBoosterDynResBtn();
+      if (!silent) {
+        persistState();
+        updateHubQuickSummary();
+      }
     }
 
     function setPreset(p, silent) {
@@ -2455,6 +3136,9 @@
       document.querySelectorAll('[data-accent]').forEach(el => {
         el.classList.toggle('active', el.dataset.accent === state.accentTheme);
       });
+      if (Native && Native.setOverlayAccentColor) {
+        try { Native.setOverlayAccentColor(pal.primary); } catch (_) {}
+      }
       if (!silent) persistState();
     }
 
@@ -2478,6 +3162,7 @@
       state[key] = !!val;
       persistState();
       updateHubQuickSummary();
+      if (key === 'fastCacheFirst') renderOfficialCacheStatus();
     }
 
     function toggleHaptics(val) {
@@ -2524,12 +3209,28 @@
       }
       renderOfficialCacheStatus();
       LOCAL_SLOTS.forEach(renderLocalSlotCard);
+      const totalUsed = (state.officialCache.sizeBytes || 0) +
+        LOCAL_SLOTS.reduce((acc, s) => acc + ((state.slotsInfo[s.id] && state.slotsInfo[s.id].sizeBytes) || 0), 0);
+      const stChip = document.getElementById('hub-storage-chip');
+      if (stChip) stChip.textContent = '💾 ' + formatBytes(totalUsed);
     }
 
     function renderOfficialCacheStatus() {
       const el = document.getElementById('official-cache-status');
+      if (!el) return;
+      if (!state.advancedMode) {
+        if (state.officialCache.cached) {
+          el.textContent = '✓ Готово к игре без интернета';
+          el.style.color = 'var(--md-primary)';
+        } else {
+          el.textContent = '• Онлайн-запуск (можно скачать офлайн)';
+          el.style.color = 'var(--md-on-surface-variant)';
+        }
+        return;
+      }
       if (state.officialCache.cached) {
-        el.textContent = `• Кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)`;
+        const fastBadge = state.fastCacheFirst !== false ? ' • ⚡ Cache-First' : '';
+        el.textContent = `• Кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)${fastBadge}`;
         el.style.color = 'var(--md-primary)';
       } else {
         el.textContent = '• Без кэша (онлайн)';
@@ -2571,10 +3272,27 @@
           <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', true)">📥 Репо</button>
           <button class="m3-btn m3-btn-tonal m3-btn-sm" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📦 ZIP</button>
           ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" style="${info.isRepoSource ? 'flex:1;' : ''}" onclick="openSlotInIde('${slotDef.id}')">Код и AI</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="exportSlot('${slotDef.id}')" title="Экспорт в ZIP">📤</button>` : ''}
           ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">🗑️</button>` : ''}
         </div>
       `;
     }
+
+    function exportSlot(slotId) {
+      if (!Native || !Native.exportSlotZip) {
+        showToast('Экспорт ZIP доступен в Android APK');
+        return;
+      }
+      Native.exportSlotZip(slotId);
+    }
+
+    window.onExportZipComplete = function(res) {
+      if (res && res.ok) {
+        showToast(`📤 Экспортировано файлов в ZIP: ${res.fileCount}`);
+      } else {
+        showToast('❌ ' + ((res && res.error) || 'Ошибка экспорта ZIP'));
+      }
+    };
 
     function updateSlotMeta(slotId, key, val) {
       if (!state.slotMeta[slotId]) state.slotMeta[slotId] = {};
@@ -2747,7 +3465,9 @@
         window.open('https://toniov2.github.io/cowball/', '_blank');
         return;
       }
-      document.getElementById('booster-slot-label').textContent = 'Слот: ' + slotId + ' • Пресет: ' + state.preset.toUpperCase();
+      document.getElementById('booster-slot-label').textContent = state.advancedMode
+        ? ('Слот: ' + slotId + ' • Пресет: ' + state.preset.toUpperCase())
+        : 'Матч активен';
       Native.launchGame(slotId, JSON.stringify({
         preset: state.preset,
         uiScale: state.uiScale,
@@ -2756,6 +3476,12 @@
         dprScale: state.dprScale,
         fpsLimit: state.fpsLimit,
         antialias: state.antialias,
+        gfxFilter: state.gfxFilter,
+        vignette: !!state.vignette,
+        fastCacheFirst: state.fastCacheFirst !== false,
+        advancedMode: !!state.advancedMode,
+        autoDynamicRes: state.autoDynamicRes !== false,
+        anisoLevel: state.anisoLevel || 4,
         hapticStrength: state.hapticStrength,
         muteAudio: state.muteAudio,
         autoCrashBanner: state.autoCrashBanner,
@@ -2835,26 +3561,18 @@
       const listEl = document.getElementById('ide-file-list');
       const countEl = document.getElementById('ide-file-count');
       if (!Native) {
+        state.ideFilesCache = [];
         listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);">Файловый мост доступен в APK.</div>';
         if (countEl) countEl.textContent = '0 ф.';
         return [];
       }
       try {
         const files = JSON.parse(Native.listBuildFiles(slotId));
+        state.ideFilesCache = files;
         if (countEl) countEl.textContent = `${files.length} ф.`;
-        if (!files.length) {
-          listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Нажмите «📥 Скачать файлы репо» выше или загрузите ZIP.</div>';
-          return [];
-        }
-        listEl.innerHTML = files.map(f => {
-          const isText = isTextFilePath(f.path);
-          return `<div class="file-item ${state.ideFile === f.path ? 'active' : ''}" onclick="${isText ? `openFileInEditor('${escapeAttr(f.path)}')` : `showToast('Бинарный файл (${formatBytes(f.size)})')`}">
-            <span class="file-name" title="${escapeAttr(f.path)}">${isText ? '📄' : '📦'} ${escapeHtml(f.path)}</span>
-            <span style="font-size:9.5px;opacity:0.78;flex-shrink:0;">${f.hasBackup ? 'BAK • ' : ''}${formatBytes(f.size)}</span>
-          </div>`;
-        }).join('');
+        renderIdeFileList();
 
-        if (autoSelectFileHint) {
+        if (autoSelectFileHint && files.length) {
           const match = files.find(f => isTextFilePath(f.path) && (f.path === autoSelectFileHint || f.path.includes(autoSelectFileHint) || autoSelectFileHint.endsWith(f.name)))
             || files.find(f => f.path.endsWith('.ts') || f.path.endsWith('.tsx'))
             || files.find(f => f.path.endsWith('.js') || f.path.endsWith('.mjs'))
@@ -2871,7 +3589,153 @@
       }
     }
 
-    function openFileInEditor(relPath) {
+    function renderIdeFileList() {
+      const listEl = document.getElementById('ide-file-list');
+      const files = state.ideFilesCache || [];
+      if (!files.length) {
+        listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Нажмите «📥 Скачать файлы репо» выше или загрузите ZIP.</div>';
+        return;
+      }
+      const q = (document.getElementById('ide-file-filter')?.value || '').trim().toLowerCase();
+      const filtered = q ? files.filter(f => f.path.toLowerCase().includes(q)) : files;
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Ничего не найдено по фильтру.</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(f => {
+        const isText = isTextFilePath(f.path);
+        const ext = f.name.includes('.') ? f.name.split('.').pop().toUpperCase().slice(0, 4) : 'FILE';
+        return `<div class="file-item ${state.ideFile === f.path ? 'active' : ''}" onclick="${isText ? `openFileInEditor('${escapeAttr(f.path)}')` : `showToast('Бинарный файл (${formatBytes(f.size)})')`}">
+          <span class="file-ext-badge">${escapeHtml(ext)}</span>
+          <span class="file-name" title="${escapeAttr(f.path)}">${escapeHtml(f.path)}</span>
+          <span style="font-size:9px;opacity:0.7;flex-shrink:0;">${f.hasBackup ? 'BAK' : formatBytes(f.size)}</span>
+          <button class="file-del-btn" onclick="deleteBuildFilePrompt('${escapeAttr(f.path)}', event)" title="Удалить файл (с бэкапом)">✕</button>
+        </div>`;
+      }).join('');
+    }
+
+    function promptNewFile() {
+      if (!Native) {
+        showToast('Создание файлов доступно в APK');
+        return;
+      }
+      const relPath = prompt('Путь нового файла (например src/utils/helper.ts):', 'src/new_module.ts');
+      if (!relPath) return;
+      const clean = relPath.trim().replace(/^\/+/, '');
+      if (!clean) return;
+      const starter = clean.endsWith('.json') ? '{\n  \n}\n' : `// ${clean}\n`;
+      const res = JSON.parse(Native.writeBuildFile(state.ideSlot, clean, starter));
+      if (res.ok) {
+        loadSlotFiles(state.ideSlot, clean);
+        refreshSlotsInfo();
+        showToast(`✅ Создан файл ${clean}`);
+      } else {
+        showToast('❌ ' + res.error);
+      }
+    }
+
+    function deleteBuildFilePrompt(relPath, ev) {
+      if (ev) ev.stopPropagation();
+      if (!Native || !Native.deleteBuildFile) return;
+      if (!confirm(`Удалить файл ${relPath}? (Резервная копия сохранится в _backups/)`)) return;
+      const res = JSON.parse(Native.deleteBuildFile(state.ideSlot, relPath));
+      if (res.ok) {
+        if (state.ideFile === relPath) {
+          state.ideFile = '';
+          state.ideOriginalContent = '';
+          document.getElementById('code-textarea').value = '';
+          document.getElementById('ide-current-file').textContent = 'Файл не выбран';
+          setDirty(false);
+          syncLineNumbers();
+        }
+        loadSlotFiles(state.ideSlot);
+        refreshSlotsInfo();
+        showToast(`🗑️ Удалён: ${relPath}`);
+      } else {
+        showToast('❌ ' + res.error);
+      }
+    }
+
+    function toggleIdeZen() {
+      state.ideZen = !state.ideZen;
+      document.getElementById('tab-ide').classList.toggle('ide-zen', state.ideZen);
+      const btn = document.getElementById('btn-ide-zen');
+      if (btn) btn.classList.toggle('m3-btn-filled', state.ideZen);
+    }
+
+    function onEditorKeyDown(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        insertSym('  ');
+      }
+    }
+
+    function editorUndo() {
+      const ta = document.getElementById('code-textarea');
+      ta.focus();
+      try { document.execCommand('undo'); } catch (_) {}
+      onEditorInput();
+    }
+
+    function editorRedo() {
+      const ta = document.getElementById('code-textarea');
+      ta.focus();
+      try { document.execCommand('redo'); } catch (_) {}
+      onEditorInput();
+    }
+
+    function openGlobalSearch() {
+      document.getElementById('modal-global-search').classList.add('open');
+      setTimeout(() => document.getElementById('global-search-query').focus(), 60);
+    }
+
+    function runGlobalSearch() {
+      const q = (document.getElementById('global-search-query').value || '').trim();
+      const outEl = document.getElementById('global-search-results');
+      if (!q) {
+        outEl.innerHTML = 'Введите текст для поиска.';
+        return;
+      }
+      if (!Native) {
+        outEl.innerHTML = 'Поиск по слотам доступен в APK.';
+        return;
+      }
+      const files = JSON.parse(Native.listBuildFiles(state.ideSlot) || '[]').filter(f => isTextFilePath(f.path));
+      const qLower = q.toLowerCase();
+      const hits = [];
+      for (const f of files) {
+        const rd = JSON.parse(Native.readBuildFile(state.ideSlot, f.path));
+        if (!rd.ok || !rd.content) continue;
+        const lines = rd.content.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].toLowerCase().includes(qLower)) {
+            hits.push({ path: f.path, line: i + 1, preview: lines[i].trim().slice(0, 120) });
+            if (hits.length >= 60) break;
+          }
+        }
+        if (hits.length >= 60) break;
+      }
+      if (!hits.length) {
+        outEl.innerHTML = `<div style="color:var(--md-on-surface-variant);">Совпадений для «${escapeHtml(q)}» в ${escapeHtml(state.ideSlot)} не найдено.</div>`;
+        return;
+      }
+      outEl.innerHTML = hits.map(h => `
+        <div class="search-hit-item" onclick="jumpToSearchHit('${escapeAttr(h.path)}', ${h.line}, '${escapeAttr(q)}')">
+          <div style="display:flex;justify-content:space-between;color:var(--md-primary);font-weight:700;">
+            <span>${escapeHtml(h.path)}</span>
+            <span>стр. ${h.line}</span>
+          </div>
+          <code style="font-size:10.5px;color:var(--md-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(h.preview)}</code>
+        </div>
+      `).join('');
+    }
+
+    function jumpToSearchHit(relPath, lineNum, query) {
+      closeModal('modal-global-search');
+      openFileInEditor(relPath, lineNum, query);
+    }
+
+    function openFileInEditor(relPath, targetLine, searchQuery) {
       if (!Native) return;
       try {
         const res = JSON.parse(Native.readBuildFile(state.ideSlot, relPath));
@@ -2886,6 +3750,21 @@
         const ta = document.getElementById('code-textarea');
         ta.value = res.content;
         syncLineNumbers();
+        if (targetLine && targetLine > 0) {
+          const lines = res.content.split('\n');
+          let offset = 0;
+          for (let i = 0; i < Math.min(targetLine - 1, lines.length); i++) {
+            offset += lines[i].length + 1;
+          }
+          const lineStr = lines[targetLine - 1] || '';
+          const matchPos = searchQuery ? lineStr.toLowerCase().indexOf(searchQuery.toLowerCase()) : -1;
+          const startPos = matchPos >= 0 ? offset + matchPos : offset;
+          const endPos = matchPos >= 0 ? startPos + searchQuery.length : offset + lineStr.length;
+          ta.focus();
+          ta.setSelectionRange(startPos, endPos);
+          ta.scrollTop = Math.max(0, (targetLine - 4) * 16.5);
+          syncGutterScroll();
+        }
         updateCursorPos();
         loadSlotFiles(state.ideSlot);
       } catch (e) {
@@ -3049,6 +3928,43 @@
       document.getElementById('rail-err-badge').classList.remove('visible');
       renderConsoleFeed();
     }
+
+    function evalGameJs(codeOverride) {
+      const inp = document.getElementById('console-eval-input');
+      const code = (codeOverride !== undefined ? codeOverride : inp.value).trim();
+      if (!code) return;
+      if (codeOverride === undefined) inp.value = '';
+      window.onGameLog({ level: 'info', message: '> ' + code, file: 'repl', line: 0 });
+      if (!Native || !Native.evalInGame) {
+        showToast('Live Eval доступен в Android APK');
+        return;
+      }
+      Native.evalInGame(code);
+    }
+
+    function evalPresetJs(kind) {
+      if (kind === 'canvas') {
+        evalGameJs(`Array.from(document.querySelectorAll('canvas')).map(c=>({w:c.width,h:c.height,cw:c.clientWidth,ch:c.clientHeight}))`);
+      } else if (kind === 'memory') {
+        evalGameJs(`performance.memory ? {usedMB:Math.round(performance.memory.usedJSHeapSize/1048576),totalMB:Math.round(performance.memory.totalJSHeapSize/1048576)} : 'performance.memory недоступен'`);
+      } else {
+        evalGameJs(`({url:location.href,title:document.title,scripts:document.scripts.length,audio:document.querySelectorAll('audio,video').length})`);
+      }
+    }
+
+    window.onGameEvalResult = function(res) {
+      let out = res && res.result !== undefined ? String(res.result) : 'null';
+      try {
+        const parsed = JSON.parse(out);
+        out = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+      } catch (_) {}
+      window.onGameLog({
+        level: (res && res.ok) ? 'info' : 'error',
+        message: '← ' + out,
+        file: 'eval',
+        line: 0
+      });
+    };
 
     function switchIdeRightTab(which) {
       document.getElementById('subtab-ai-btn').classList.toggle('active', which === 'ai');
@@ -3561,7 +4477,7 @@
       const explicitRe = /<<<FILE:\s*([^\n>]+?)>>>\r?\n([\s\S]*?)<<<END_FILE>>>/g;
       let m;
       while ((m = explicitRe.exec(reply)) !== null) {
-        const path = m[1].trim().replace(/^['"`]|['"`]$/g, '');
+        const path = m[1].trim().replace(/^['"`]|['"`]$/g, '').replace(/^\.?\//, '');
         const newContent = m[2].replace(/\r\n/g, '\n');
         if (path && !seenPaths.has(path)) {
           seenPaths.add(path);
@@ -3578,7 +4494,7 @@
           const firstLineMatch = block.match(/^(?:\/\/|\/\*|#|<!--)\s*FILE:\s*([^\s*>-]+)(?:\s*(?:\*\/|-->))?\s*\r?\n/i);
           let targetPath = '';
           if (firstLineMatch) {
-            targetPath = firstLineMatch[1].trim();
+            targetPath = firstLineMatch[1].trim().replace(/^\.?\//, '');
             block = block.slice(firstLineMatch[0].length);
           } else if (state.ideFile) {
             targetPath = state.ideFile;
@@ -3834,12 +4750,48 @@ ${ctx.packedText}`;
       }
 
       state.exitConfirmPending = false;
-      document.getElementById('booster-exit-btn').textContent = '🏠 В главное меню';
+      document.querySelectorAll('.js-booster-exit-btn').forEach(b => { b.textContent = '🏠 В меню'; });
+      updateBoosterMuteBtn();
+      updateBoosterGfxBtn();
+      updateBoosterDynResBtn();
       document.body.classList.add('booster-mode');
       updateBoosterTelemetry();
       clearInterval(state.boosterTeleTimer);
       state.boosterTeleTimer = setInterval(updateBoosterTelemetry, 1000);
     };
+
+    function updateBoosterMuteBtn() {
+      const btn = document.getElementById('booster-mute-btn');
+      if (btn) btn.textContent = state.muteAudio ? '🔇 Звук: Выкл' : '🔊 Звук: Вкл';
+    }
+
+    function updateBoosterGfxBtn() {
+      const btn = document.getElementById('booster-gfx-btn');
+      if (btn) btn.textContent = '🎨 Графика: ' + (GFX_FILTER_LABELS[state.gfxFilter] || 'Стандарт');
+    }
+
+    function updateBoosterDynResBtn() {
+      const btn = document.getElementById('booster-dynres-btn');
+      if (btn) btn.textContent = state.autoDynamicRes !== false ? '📐 Auto-DPR: Вкл' : '📐 Auto-DPR: Выкл';
+    }
+
+    function boosterCycleGfx() {
+      const order = state.advancedMode
+        ? ['standard', 'vibrant', 'hdr', 'esport', 'night']
+        : ['standard', 'vibrant', 'esport', 'night'];
+      const next = order[(order.indexOf(state.gfxFilter) + 1) % order.length];
+      setGfxFilter(next);
+    }
+
+    function boosterToggleDynRes() {
+      setAutoDynamicRes(!(state.autoDynamicRes !== false));
+      showToast(state.autoDynamicRes ? '📐 Auto-DPR включён' : '📐 Auto-DPR отключён');
+    }
+
+    function boosterToggleMute() {
+      setMuteAudio(!state.muteAudio);
+      showToast(state.muteAudio ? '🔇 Звук игры заглушён' : '🔊 Звук игры включён');
+    }
 
     window.onCloseGameBooster = function() {
       clearInterval(state.boosterTeleTimer);
@@ -3855,8 +4807,16 @@ ${ctx.packedText}`;
       refreshSlotsInfo();
     };
 
-    window.onBoosterTelemetry = function(fps, frameMs) {
-      document.getElementById('tele-fps').textContent = fps;
+    window.onBoosterTelemetry = function(fps, frameMs, dynDprPct, onePercentLow) {
+      const fpsEl = document.getElementById('tele-fps');
+      fpsEl.textContent = fps;
+      fpsEl.style.color = fps >= 50 ? 'var(--md-primary)' : (fps >= 30 ? 'var(--md-warn)' : 'var(--md-error)');
+      const ftEl = document.getElementById('tele-frametime');
+      if (ftEl && frameMs !== undefined) ftEl.textContent = frameMs + ' мс';
+      const lowEl = document.getElementById('tele-low1');
+      if (lowEl && onePercentLow !== undefined) lowEl.textContent = onePercentLow;
+      const dprEl = document.getElementById('tele-dpr');
+      if (dprEl && dynDprPct !== undefined) dprEl.textContent = dynDprPct + '%';
       state.fpsHistory.push(fps);
       if (state.fpsHistory.length > 48) state.fpsHistory.shift();
       drawSparkline();
@@ -3866,7 +4826,15 @@ ${ctx.packedText}`;
       if (!Native) return;
       try {
         const t = JSON.parse(Native.getTelemetry());
-        document.getElementById('tele-fps').textContent = t.fps;
+        const fpsEl = document.getElementById('tele-fps');
+        fpsEl.textContent = t.fps;
+        fpsEl.style.color = t.fps >= 50 ? 'var(--md-primary)' : (t.fps >= 30 ? 'var(--md-warn)' : 'var(--md-error)');
+        const ftEl = document.getElementById('tele-frametime');
+        if (ftEl && t.frameMs !== undefined) ftEl.textContent = t.frameMs + ' мс';
+        const lowEl = document.getElementById('tele-low1');
+        if (lowEl && t.low1 !== undefined) lowEl.textContent = t.low1;
+        const dprEl = document.getElementById('tele-dpr');
+        if (dprEl && t.dynDprPct !== undefined) dprEl.textContent = t.dynDprPct + '%';
         document.getElementById('tele-ram').textContent = t.appRamMb + ' MB';
         document.getElementById('tele-temp').textContent = t.batteryTempC.toFixed(1) + '°C';
         const mm = String(Math.floor(t.sessionSec / 60)).padStart(2, '0');
@@ -3884,14 +4852,24 @@ ${ctx.packedText}`;
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      // 60 FPS target guide line
+      const y60 = h - Math.min(1, 60 / 120) * (h - 10) - 5;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.moveTo(0, y60); ctx.lineTo(w, y60);
       ctx.stroke();
+      ctx.restore();
 
       if (state.fpsHistory.length < 2) return;
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim() || '#3DDC84';
+      const accentSoft = getComputedStyle(document.documentElement).getPropertyValue('--md-primary-container').trim() || 'rgba(106, 183, 255, 0.18)';
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, accentSoft);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
       ctx.beginPath();
       state.fpsHistory.forEach((fps, i) => {
         const x = (i / (state.fpsHistory.length - 1)) * w;
@@ -3900,13 +4878,20 @@ ${ctx.packedText}`;
       });
       ctx.strokeStyle = accent;
       ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
       ctx.stroke();
 
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillStyle = grad;
       ctx.fill();
+
+      const minFps = Math.min(...state.fpsHistory);
+      const maxFps = Math.max(...state.fpsHistory);
+      ctx.fillStyle = 'rgba(236, 239, 244, 0.65)';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`MIN ${minFps} • MAX ${maxFps} • 60Hz TARGET`, 8, 13);
     }
 
     function closeBooster() {
@@ -3921,6 +4906,141 @@ ${ctx.packedText}`;
 
     function boosterScreenshot() {
       if (Native) Native.takeScreenshot();
+    }
+
+    function boosterRunCheckAndShot() {
+      if (Native && Native.runGameDiagnostics) {
+        Native.runGameDiagnostics();
+      }
+      if (Native && Native.takeScreenshot) {
+        setTimeout(() => Native.takeScreenshot(), 120);
+      }
+    }
+
+    window.onGameDiagnosticsResult = function(raw) {
+      const box = document.getElementById('booster-diag-box');
+      if (!box) return;
+      let d = raw;
+      try {
+        if (typeof raw === 'string') d = JSON.parse(raw);
+      } catch (_) {}
+      if (!d || d.ok === false || !d.renderer) {
+        box.innerHTML = '⚠️ WebGL2-контекст пока инициализируется или матч не запущен.';
+        box.classList.add('visible');
+        return;
+      }
+      const glTag = d.isWebGL2 ? 'WebGL2' : 'WebGL1';
+      const gpuShort = String(d.renderer || 'GPU').replace(/ANGLE \(([^)]+)\)/, '$1').slice(0, 48);
+      box.innerHTML =
+        `<b style="color:var(--md-primary);">🧪 GPU & Render Check:</b> ${glTag} • ${escapeHtml(gpuShort)}<br>` +
+        `Canvas: <b>${d.canvasWidth}×${d.canvasHeight}</b> • DPR: <b>${d.effectiveDpr}</b> (${d.dynDprPct}%) • ` +
+        `FPS: <b>${d.fps}</b> (1% Low: <b>${d.onePercentLow}</b>, макс. кадр ${d.maxFrameMs} мс)<br>` +
+        `Текстуры: max ${d.maxTex}px • Aniso ${d.maxAniso}x • Фильтр: <b>${GFX_FILTER_LABELS[d.filter] || d.filter}</b>${d.vignette ? ' + Виньетка' : ''}`;
+      box.classList.add('visible');
+    };
+
+    window.onScreenshotSaved = function(res) {
+      if (res && res.previewUrl) {
+        state.lastShotUrl = res.previewUrl;
+        const wrap = document.getElementById('booster-last-shot');
+        const img = document.getElementById('booster-last-shot-img');
+        const meta = document.getElementById('booster-last-shot-meta');
+        if (wrap && img) {
+          img.src = res.previewUrl;
+          if (meta) {
+            const filterName = GFX_FILTER_LABELS[res.filter] || res.filter || 'Стандарт';
+            meta.textContent = `${res.fps || 60} FPS (1% Low ${res.low1 || res.fps || 60}) • DPR ${res.dprPct || 100}% • ${filterName} • ${res.aniso || 4}x AF`;
+          }
+          wrap.classList.add('visible');
+        }
+        showToast('📸 Скриншот сохранён с телеметрией');
+      } else {
+        showToast('⚠️ Не удалось захватить кадр');
+      }
+    };
+
+    function openScreenshotsModal() {
+      closeScreenshotInspect();
+      refreshScreenshotsGallery();
+      document.getElementById('modal-screenshots').classList.add('open');
+    }
+
+    function refreshScreenshotsGallery() {
+      const grid = document.getElementById('screenshots-grid');
+      if (!grid) return;
+      let list = [];
+      if (Native && Native.getRecentScreenshots) {
+        try {
+          list = JSON.parse(Native.getRecentScreenshots() || '[]');
+        } catch (_) {}
+      }
+      state.screenshotGallery = Array.isArray(list) ? list : [];
+      if (!state.screenshotGallery.length) {
+        grid.innerHTML = `<div style="grid-column:1 / -1;padding:18px;text-align:center;color:var(--md-on-surface-variant);font-size:12px;">Пока нет сохранённых снимков.<br>Во время матча откройте <b>⚡ FPS → 📸 Скриншот</b> или <b>🧪 Тест + Снимок</b>.</div>`;
+        return;
+      }
+      grid.innerHTML = state.screenshotGallery.map((shot, idx) => {
+        const dt = shot.time ? new Date(shot.time).toLocaleString('ru-RU') : shot.name;
+        const filterName = GFX_FILTER_LABELS[shot.filter] || shot.filter || 'Стандарт';
+        const fpsVal = shot.fps || 0;
+        const fpsCls = fpsVal >= 50 ? 'shot-badge ok' : 'shot-badge';
+        const badges = shot.fps
+          ? `<div class="shot-badges">
+               <span class="${fpsCls}">${shot.fps} FPS</span>
+               <span class="shot-badge">Low ${shot.low1 || shot.fps}</span>
+               <span class="shot-badge">DPR ${shot.dprPct || 100}%</span>
+               <span class="shot-badge">${escapeHtml(filterName)}</span>
+             </div>`
+          : '';
+        return `<div class="screenshot-card" onclick="inspectScreenshot(${idx})">
+          <img src="${shot.dataUrl}" alt="${escapeHtml(shot.name)}" />
+          ${badges}
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--md-on-surface-variant);">
+            <span>${escapeHtml(dt)}</span>
+            <span style="color:var(--md-primary);font-weight:700;">Открыть</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function inspectScreenshot(idx) {
+      const shot = state.screenshotGallery && state.screenshotGallery[idx];
+      if (!shot) return;
+      state.currentShotIdx = idx;
+      document.getElementById('screenshot-inspect-img').src = shot.dataUrl;
+      const filterName = GFX_FILTER_LABELS[shot.filter] || shot.filter || 'Стандарт';
+      const tele = shot.fps
+        ? ` • ${shot.fps} FPS (1% Low ${shot.low1 || shot.fps}, ${shot.frameMs || 16} мс) • DPR ${shot.dprPct || 100}% • ${filterName} • ${shot.aniso || 4}x AF • RAM ${shot.ramMb || 0} MB`
+        : '';
+      document.getElementById('screenshot-inspect-meta').textContent =
+        `${shot.name} • ${shot.time ? new Date(shot.time).toLocaleString('ru-RU') : ''}${tele}`;
+      document.getElementById('screenshot-inspect-wrap').style.display = 'flex';
+      document.getElementById('screenshots-grid').style.display = 'none';
+    }
+
+    function deleteCurrentScreenshot() {
+      const shot = state.screenshotGallery && state.screenshotGallery[state.currentShotIdx];
+      if (!shot) return;
+      if (Native && Native.deleteScreenshot) {
+        try {
+          const res = JSON.parse(Native.deleteScreenshot(shot.name));
+          if (res.ok) {
+            showToast('🗑️ Снимок удалён');
+            closeScreenshotInspect();
+            refreshScreenshotsGallery();
+            return;
+          }
+        } catch (_) {}
+      }
+      showToast('⚠️ Не удалось удалить снимок');
+    }
+
+    function closeScreenshotInspect() {
+      state.currentShotIdx = -1;
+      const wrap = document.getElementById('screenshot-inspect-wrap');
+      const grid = document.getElementById('screenshots-grid');
+      if (wrap) wrap.style.display = 'none';
+      if (grid) grid.style.display = 'grid';
     }
 
     function boosterOpenIde() {
@@ -3941,13 +5061,13 @@ ${ctx.packedText}`;
     }
 
     function boosterExitHub() {
-      const btn = document.getElementById('booster-exit-btn');
+      const btns = document.querySelectorAll('.js-booster-exit-btn');
       if (!state.exitConfirmPending) {
         state.exitConfirmPending = true;
-        btn.textContent = '⚠️ Нажмите ещё раз для выхода';
+        btns.forEach(b => { b.textContent = '⚠️ Точно выйти?'; });
         setTimeout(() => {
           state.exitConfirmPending = false;
-          btn.textContent = '🏠 В главное меню';
+          btns.forEach(b => { b.textContent = '🏠 В меню'; });
         }, 2500);
         return;
       }
