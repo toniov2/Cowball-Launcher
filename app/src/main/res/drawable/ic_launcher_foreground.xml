@@ -6,7 +6,6 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Left Android-Cow Antenna Horn -->
     <path
         android:pathData="M43,36 C37,30 33,24 35,20 C36.5,17 40.5,19 42.5,24 C44,28 45.5,32 47,35 Z"
         android:strokeWidth="1.2"
@@ -24,7 +23,6 @@
         </aapt:attr>
     </path>
 
-    <!-- Right Android-Cow Antenna Horn -->
     <path
         android:pathData="M65,36 C71,30 75,24 73,20 C71.5,17 67.5,19 65.5,24 C64,28 62.5,32 61,35 Z"
         android:strokeWidth="1.2"
@@ -42,12 +40,10 @@
         </aapt:attr>
     </path>
 
-    <!-- Soft drop shadow under ball -->
     <path
         android:fillColor="#4404120B"
         android:pathData="M54,82 m-19,0 a19,4 0 1,0 38,0 a19,4 0 1,0 -38,0" />
 
-    <!-- Soccer Ball Base (White sphere inside safe zone) -->
     <path
         android:pathData="M54,32 A24,24 0 1,1 53.99,32 Z"
         android:strokeWidth="1.6"
@@ -65,12 +61,9 @@
         </aapt:attr>
     </path>
 
-    <!-- Center Pentagon / Cow Patch -->
     <path
         android:fillColor="#11261C"
         android:pathData="M54,47 L61,52 L58.5,60.5 L49.5,60.5 L47,52 Z" />
-
-    <!-- Organic Cow Spots around Ball -->
     <path
         android:fillColor="#11261C"
         android:pathData="M34,46 C36,41 42,40 44,44 C45.5,47 41,51 37,51 C34,51 32.5,48.5 34,46 Z" />
@@ -84,7 +77,6 @@
         android:fillColor="#11261C"
         android:pathData="M63,66 C66.5,64 72,66 72.5,70.5 C73,74 67,77 63,74.5 C60,72.5 60.5,67.5 63,66 Z" />
 
-    <!-- Ball Seam Lines -->
     <path
         android:fillColor="#00000000"
         android:pathData="M54,47 L54,34 M61,52 L71,48 M58.5,60.5 L65,68 M49.5,60.5 L43,68 M47,52 L37,48"
@@ -92,7 +84,6 @@
         android:strokeColor="#2E5441"
         android:strokeLineCap="round" />
 
-    <!-- Neon Android Glow Ring Highlight -->
     <path
         android:fillColor="#00000000"
         android:pathData="M37,42 A21,21 0 0,1 67,38"

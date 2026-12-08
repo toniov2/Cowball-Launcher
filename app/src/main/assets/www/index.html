@@ -6,16 +6,9 @@
   <title>COWBALL 27 — Game Hub</title>
   <style>
     @font-face {
-      font-family: 'Plus Jakarta Sans';
-      src: url('assets/plus_jakarta_sans.ttf') format('truetype');
-      font-weight: 200 800;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'Space Grotesk';
-      src: url('assets/space_grotesk.ttf') format('truetype');
-      font-weight: 400 700;
+      font-family: 'Inter';
+      src: url('assets/inter.ttf') format('truetype');
+      font-weight: 100 900;
       font-style: normal;
       font-display: swap;
     }
@@ -70,8 +63,8 @@
       --spring-expressive: cubic-bezier(0.22, 1.32, 0.36, 1);
       --spring-smooth: cubic-bezier(0.2, 0.9, 0.25, 1);
 
-      --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
-      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
 
       --ide-font-size: 12px;
@@ -154,37 +147,20 @@
       z-index: 2;
     }
 
-    .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: var(--md-shape-full);
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: var(--md-on-primary-container);
-      margin-bottom: 10px;
-    }
-
     .hero-title-expressive {
       font-family: var(--font-display);
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
-      line-height: 1.08;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
       color: #FFFFFF;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
     }
 
     .hero-features {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
       margin-top: 12px;
     }
 
@@ -192,24 +168,24 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 11px;
+      padding: 5px 11px;
       border-radius: var(--md-shape-full);
       background: rgba(16, 20, 28, 0.72);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #DCE3EE;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      font-weight: 500;
+      color: #D2DAE8;
     }
 
     body:not(.dev-mode) .hero-play-btn {
-      min-height: 54px;
+      min-height: 52px;
       font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 0.25px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
       border-radius: var(--md-shape-xl);
-      box-shadow: 0 10px 26px var(--md-primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 26px var(--md-primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
     body:not(.dev-mode) .settings-grid {
@@ -421,9 +397,9 @@
     .topbar-title {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
       white-space: nowrap;
     }
 
@@ -712,8 +688,8 @@
       margin: 0;
       font-family: var(--font-display);
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
       color: var(--md-on-surface-variant);
     }
@@ -756,7 +732,7 @@
       display: block;
       font-family: var(--font-display);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     .m3-preset-card span {
@@ -1940,7 +1916,7 @@
     <div class="m3-main">
       <header class="m3-topbar">
         <div class="topbar-left">
-          <h1 class="topbar-title">COWBALL</h1>
+          <h1 class="topbar-title">Cowball</h1>
           <span class="m3-assist-chip" id="gpu-cap-chip">60 Hz • Готово</span>
           <span class="m3-assist-chip dev-only" id="hub-storage-chip" title="Занято слотами">💾 0 B</span>
         </div>
@@ -1961,37 +1937,36 @@
         <div class="slots-grid">
           <div class="m3-card m3-card-elevated slot-card" id="official-slot-card">
             <div>
-              <div class="simple-only hero-eyebrow">⚡ Android 17 • WebGL2 Arena</div>
               <div class="slot-head">
-                <span class="slot-title-static"><span class="simple-only hero-title-expressive">COWBALL 3D</span><span class="dev-only">🌐 Official Cowball</span></span>
-                <span class="slot-pill official"><span class="simple-only">Официальная игра</span><span class="dev-only">Слот 1 • Web</span></span>
+                <span class="slot-title-static"><span class="simple-only hero-title-expressive">Cowball 3D</span><span class="dev-only">Cowball • Локальная сборка</span></span>
+                <span class="slot-pill official" id="official-status-pill"><span class="simple-only">Локально</span><span class="dev-only">GitHub → Local</span></span>
               </div>
 
               <div class="simple-only" style="margin-top:10px;max-width:74%;">
-                <p style="margin:0;font-size:13px;line-height:1.45;color:#CFD7E6;">
-                  Быстрый 3D-футбол нового поколения. Жмите «Играть», чтобы выйти на стадион без задержек.
+                <p style="margin:0;font-size:13px;font-weight:400;line-height:1.48;color:#CFD7E6;">
+                  Скачивает исходники с GitHub и компилирует игру прямо на Android — без задержек и лагов сети.
                 </p>
                 <div class="hero-features">
-                  <span class="hero-pill">⚡ 60–120 FPS</span>
-                  <span class="hero-pill">🎮 Тач и геймпад</span>
-                  <span class="hero-pill">📶 Офлайн-кэш</span>
+                  <span class="hero-pill">60–120 FPS</span>
+                  <span class="hero-pill">Тач и геймпад</span>
+                  <span class="hero-pill">Локальная сборка</span>
                 </div>
               </div>
 
               <div class="slot-meta" style="margin-top:10px;">
-                <span class="dev-only">toniov2.github.io/cowball/</span>
-                <span id="official-cache-status">• Готово к запуску</span>
+                <span class="dev-only">toniov2/cowball</span>
+                <span id="official-cache-status">• Скачайте и соберите локально</span>
               </div>
             </div>
 
             <div class="m3-progress-wrap" id="official-progress-wrap">
               <div class="m3-linear-track"><div class="m3-linear-indicator" id="official-progress-fill"></div></div>
-              <div class="m3-progress-text" id="official-progress-label">Загрузка игры...</div>
+              <div class="m3-progress-text" id="official-progress-label">Скачивание и компиляция...</div>
             </div>
 
             <div class="slot-actions">
-              <button class="m3-btn m3-btn-filled hero-play-btn" style="flex:1;" onclick="launchSlot('official')">▶ Играть сейчас</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshOfficialCache()"><span class="simple-only">📥 Офлайн</span><span class="dev-only">↻ Кэш</span></button>
+              <button class="m3-btn m3-btn-filled hero-play-btn" id="official-play-btn" style="flex:1;" onclick="launchOrCompileOfficial()">▶ Скачать и играть</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" id="official-rebuild-btn" onclick="downloadAndCompileOfficial(false)"><span class="simple-only">↻ Обновить</span><span class="dev-only">↻ Собрать</span></button>
               <button class="m3-btn m3-btn-outlined m3-btn-sm dev-only" onclick="openSlotInIde('official')">Код</button>
             </div>
           </div>
@@ -2107,6 +2082,7 @@
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorUndo()" title="Отменить">↩</button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorRedo()" title="Повторить">↪</button>
             <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()">💾 Сохр.</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileCurrentSlot()" title="Перекомпилировать слот на устройстве">🔨 Собрать</button>
             <button class="m3-btn m3-btn-warn m3-btn-sm" onclick="restoreCurrentBackup()" title="Откат к резервной копии">Бэкап</button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runCurrentSlotTest()">▶ Тест</button>
             <button class="m3-btn m3-btn-outlined m3-btn-sm" id="btn-ide-zen" onclick="toggleIdeZen()" title="Полноэкранный режим кода">⛶</button>
@@ -2224,6 +2200,16 @@
                 <button class="m3-seg-btn" data-preset="eco" onclick="setPreset('eco')">Экономия</button>
                 <button class="m3-seg-btn active" data-preset="balanced" onclick="setPreset('balanced')">Обычный</button>
                 <button class="m3-seg-btn" data-preset="ultra" onclick="setPreset('ultra')">Макс.</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <span class="setting-label">Баланс CPU • RAM • GPU</span>
+              <div class="m3-segmented">
+                <button class="m3-seg-btn active" data-perfprofile="balanced" onclick="setPerfProfile('balanced')">⚖️ Баланс</button>
+                <button class="m3-seg-btn" data-perfprofile="gpu" onclick="setPerfProfile('gpu')">🎨 GPU+</button>
+                <button class="m3-seg-btn" data-perfprofile="cpu" onclick="setPerfProfile('cpu')">⚡ CPU+</button>
+                <button class="m3-seg-btn" data-perfprofile="ram_saver" onclick="setPerfProfile('ram_saver')">🧹 RAM</button>
               </div>
             </div>
 
@@ -2558,9 +2544,15 @@
           <strong id="tele-fps">60</strong>
           <span class="dev-only" style="margin-top:2px;font-size:10px;">1% Low <b id="tele-low1">60</b> • DPR <b id="tele-dpr">100%</b></span>
         </div>
-        <div class="tele-card dev-only"><span>RAM процесса</span><strong id="tele-ram">0 MB</strong></div>
+        <div class="tele-card dev-only"><span>RAM • Кэш</span><strong id="tele-ram">0 MB</strong></div>
         <div class="tele-card"><span>Батарея</span><strong id="tele-temp">32.0°C</strong></div>
         <div class="tele-card"><span>Время</span><strong id="tele-time">00:00</strong></div>
+      </div>
+
+      <div id="booster-resource-bar" class="quick-stat-box dev-only" style="font-size:11px;color:var(--md-on-surface-variant);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span id="tele-cpu-summary">CPU: —</span>
+        <span id="tele-ram-summary">RAM: —</span>
+        <span id="tele-gpu-summary">GPU: —</span>
       </div>
 
       <canvas id="fps-sparkline" class="dev-only" width="680" height="60"></canvas>
@@ -2580,6 +2572,7 @@
 
       <div class="booster-actions">
         <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterClearRam()">🧹 Очистить RAM</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-perf-btn" onclick="boosterCyclePerfProfile()">⚖️ Режим: Баланс</button>
         <button class="m3-btn m3-btn-tonal" onclick="boosterScreenshot()">📸 Скриншот</button>
         <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterRunCheckAndShot()">🧪 Тест + Снимок</button>
         <button class="m3-btn m3-btn-tonal" id="booster-gfx-btn" onclick="boosterCycleGfx()">🎨 Графика: Стандарт</button>
@@ -2699,6 +2692,7 @@
 
     const DEFAULT_STATE = () => ({
       preset: 'balanced',
+      perfProfile: 'balanced',
       uiScale: '1.0',
       haptics: true,
       gamepad: true,
@@ -2722,6 +2716,8 @@
       ideWrap: false,
       slotMeta: {},
       slotsInfo: {},
+      officialCompiled: false,
+      autoLaunchSlotAfterRepo: null,
       officialCache: { cached: false, sizeBytes: 0, fileCount: 0 },
       activeGameSlot: null,
       ideSlot: 'slot_a',
@@ -2862,24 +2858,41 @@
             const raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '';
             gpuName = raw.replace(/ANGLE \(([^)]+)\)/, '$1').slice(0, 22) || 'WebGL2';
           }
+          const loseCtx = gl.getExtension('WEBGL_lose_context');
+          if (loseCtx) loseCtx.loseContext();
         }
       } catch (_) {}
 
       let hz = 60;
+      let activeHz = 60;
       let model = 'Android Device';
       let sdk = '-';
+      let cpuCores = navigator.hardwareConcurrency || 4;
+      let sysTotalMb = 0;
+      let ramBudgetMb = 18;
+      let perfHintSupported = false;
       if (Native && Native.getDeviceCapabilities) {
         try {
           const cap = JSON.parse(Native.getDeviceCapabilities());
           hz = cap.refreshRateHz || 60;
+          activeHz = cap.activeRefreshHz || hz;
           model = cap.deviceModel || model;
           sdk = cap.androidSdk || sdk;
+          cpuCores = cap.cpuCores || cpuCores;
+          sysTotalMb = cap.sysTotalMb || 0;
+          ramBudgetMb = cap.ramBudgetMb || 18;
+          perfHintSupported = !!cap.perfHintSupported;
         } catch (_) {}
       }
       document.getElementById('rail-hz-chip').textContent = hz + ' Hz';
       document.getElementById('gpu-cap-chip').textContent = state.advancedMode ? `${hz} Hz • ${gpuName}` : `${hz} Hz • Готово`;
+      const ramText = sysTotalMb > 0 ? `${(sysTotalMb / 1024).toFixed(1)} GB (RAM-кэш ${ramBudgetMb} MB)` : `RAM-кэш ${ramBudgetMb} MB`;
+      const hintText = perfHintSupported ? 'ADPF Hint Active' : 'Priority Balanced';
       document.getElementById('device-diag-box').innerHTML =
-        `<b>Устройство:</b> ${escapeHtml(model)} (SDK ${sdk})<br><b>Экран:</b> ${hz} Hz • <b>GPU:</b> ${escapeHtml(gpuName)}<br><b>Движок:</b> WebGL2 High-Perf • Renderer Priority: IMPORTANT`;
+        `<b>Устройство:</b> ${escapeHtml(model)} (SDK ${sdk})<br>` +
+        `<b>CPU:</b> ${cpuCores} ядер • ${hintText}<br>` +
+        `<b>RAM:</b> ${ramText} • <b>Экран:</b> ${activeHz}/${hz} Hz<br>` +
+        `<b>GPU:</b> ${escapeHtml(gpuName)} • WebGL2 Low-Latency`;
     }
 
     function loadSavedState() {
@@ -2906,6 +2919,7 @@
     function persistState() {
       const serialized = JSON.stringify({
         preset: state.preset,
+        perfProfile: state.perfProfile || 'balanced',
         uiScale: state.uiScale,
         haptics: state.haptics,
         gamepad: state.gamepad,
@@ -2939,6 +2953,7 @@
     function applyAllSettingsToUi() {
       setAdvancedMode(!!state.advancedMode, true);
       setPreset(state.preset, true);
+      setPerfProfile(state.perfProfile || 'balanced', true);
       setUiScale(state.uiScale, true);
       setFpsLimit(state.fpsLimit, true);
       setDprScale(state.dprScale, true);
@@ -3012,10 +3027,35 @@
       night: 'Ночь'
     };
 
+    const PERF_PROFILE_LABELS = {
+      balanced: 'Баланс',
+      gpu: 'GPU+',
+      cpu: 'CPU+',
+      ram_saver: 'RAM-эконом'
+    };
+
+    function setPerfProfile(profile, silent) {
+      const valid = profile in PERF_PROFILE_LABELS ? profile : 'balanced';
+      state.perfProfile = valid;
+      document.querySelectorAll('[data-perfprofile]').forEach(el => {
+        el.classList.toggle('active', el.dataset.perfprofile === valid);
+      });
+      if (Native && Native.setPerfProfileLive) {
+        try { Native.setPerfProfileLive(valid); } catch (_) {}
+      }
+      updateBoosterPerfBtn();
+      if (!silent) {
+        persistState();
+        updateHubQuickSummary();
+        detectHardwareInfo();
+        showToast('⚙️ Профиль ресурсов: ' + PERF_PROFILE_LABELS[valid]);
+      }
+    }
+
     function updateHubQuickSummary() {
       document.getElementById('hub-stat-fps').textContent = state.fpsLimit > 0 ? `${state.fpsLimit} FPS` : 'Auto (Max)';
       const drEl = document.getElementById('hub-stat-dynres');
-      if (drEl) drEl.textContent = state.autoDynamicRes !== false ? 'Вкл (<42 FPS)' : 'Фикс. DPR';
+      if (drEl) drEl.textContent = (state.autoDynamicRes !== false ? 'Авто' : 'Фикс') + ' • ' + (PERF_PROFILE_LABELS[state.perfProfile] || 'Баланс');
       const anEl = document.getElementById('hub-stat-aniso');
       if (anEl) anEl.textContent = state.preset === 'eco' ? '1x (Эко)' : `${state.anisoLevel || 4}x AF`;
       const audEl = document.getElementById('hub-stat-audio');
@@ -3200,11 +3240,21 @@
         try {
           const info = JSON.parse(Native.getSlotsInfo());
           (info.slots || []).forEach(s => { state.slotsInfo[s.slotId] = s; });
+          state.officialCompiled = !!info.officialCompiled;
           state.officialCache = {
             cached: !!info.officialCached,
+            compiled: !!info.officialCompiled,
             sizeBytes: info.officialCacheSize || 0,
-            fileCount: info.officialCacheFiles || 0
+            fileCount: info.officialCacheFiles || 0,
+            jsCount: info.officialCompiledJs || 0,
+            vendorCount: info.officialCompiledVendors || 0,
+            compileTimeMs: info.officialCompileTimeMs || 0,
+            preloadedCount: info.officialPreloadedCount || 0
           };
+          state.ramCacheBytes = info.ramCacheBytes || 0;
+          if (state.officialCompiled && Native.prewarmSlot && state.ramCacheBytes === 0) {
+            Native.prewarmSlot('official');
+          }
         } catch (_) {}
       }
       renderOfficialCacheStatus();
@@ -3217,35 +3267,74 @@
 
     function renderOfficialCacheStatus() {
       const el = document.getElementById('official-cache-status');
+      const playBtn = document.getElementById('official-play-btn');
+      const rebuildBtn = document.getElementById('official-rebuild-btn');
+      const pill = document.getElementById('official-status-pill');
+      const compiled = !!state.officialCompiled;
+
+      if (playBtn) {
+        playBtn.textContent = compiled ? '▶ Играть' : '📥 Скачать и играть';
+      }
+      if (rebuildBtn) {
+        rebuildBtn.innerHTML = compiled
+          ? '<span class="simple-only">↻ Обновить</span><span class="dev-only">↻ Пересобрать</span>'
+          : '<span class="simple-only">🌐 Онлайн</span><span class="dev-only">🌐 Веб</span>';
+        rebuildBtn.onclick = compiled
+          ? () => downloadAndCompileOfficial(false)
+          : () => launchSlot('official');
+      }
+      if (pill) {
+        pill.innerHTML = compiled
+          ? '<span class="simple-only">Локально</span><span class="dev-only">Скомпилировано</span>'
+          : '<span class="simple-only">GitHub</span><span class="dev-only">Слот 1 • GitHub</span>';
+      }
       if (!el) return;
+      const msPart = state.officialCache.compileTimeMs > 0 ? ` • ${state.officialCache.compileTimeMs} мс` : '';
       if (!state.advancedMode) {
-        if (state.officialCache.cached) {
-          el.textContent = '✓ Готово к игре без интернета';
+        if (compiled) {
+          el.textContent = `✓ Собрано локально (${formatBytes(state.officialCache.sizeBytes)}) • Мгновенный запуск`;
           el.style.color = 'var(--md-primary)';
+        } else if (state.officialCache.cached) {
+          el.textContent = '• Есть веб-кэш (можно собрать нативно с GitHub)';
+          el.style.color = 'var(--md-on-surface-variant)';
         } else {
-          el.textContent = '• Онлайн-запуск (можно скачать офлайн)';
+          el.textContent = '• Нажмите «Скачать и играть» для сборки с GitHub';
           el.style.color = 'var(--md-on-surface-variant)';
         }
         return;
       }
-      if (state.officialCache.cached) {
-        const fastBadge = state.fastCacheFirst !== false ? ' • ⚡ Cache-First' : '';
-        el.textContent = `• Кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)${fastBadge}`;
+      if (compiled) {
+        el.textContent = `✓ Локальная сборка: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.jsCount || 0} JS, ${state.officialCache.vendorCount || 0} vendor, ${state.officialCache.preloadedCount || 0} preload${msPart})`;
         el.style.color = 'var(--md-primary)';
+      } else if (state.officialCache.cached) {
+        el.textContent = `• Веб-кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)`;
+        el.style.color = 'var(--md-on-surface-variant)';
       } else {
-        el.textContent = '• Без кэша (онлайн)';
+        el.textContent = '• Не собрано — скачайте исходники с GitHub';
         el.style.color = 'var(--md-on-surface-variant)';
       }
+    }
+
+    function launchOrCompileOfficial() {
+      if (state.officialCompiled || !Native) {
+        launchSlot('official');
+      } else {
+        downloadAndCompileOfficial(true);
+      }
+    }
+
+    function downloadAndCompileOfficial(autoLaunchAfter) {
+      downloadGithubRepoToSlot('official', 'toniov2/cowball', false, !!autoLaunchAfter);
     }
 
     function renderLocalSlotCard(slotDef) {
       const card = document.getElementById('card-' + slotDef.id);
       const meta = state.slotMeta[slotDef.id] || { name: slotDef.defaultName, note: '', rawWarn: '' };
-      const info = state.slotsInfo[slotDef.id] || { exists: false, hasIndexHtml: false, isRepoSource: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
+      const info = state.slotsInfo[slotDef.id] || { exists: false, hasIndexHtml: false, isCompiled: false, compiledJsCount: 0, vendorCount: 0, isRepoSource: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
       const dateStr = info.lastModified ? new Date(info.lastModified).toLocaleDateString('ru-RU') : '—';
       const statusText = !info.exists
         ? '📦 Пустой слот'
-        : (info.isRepoSource ? '🌿 Исходники GitHub' : '✅ Готов к игре');
+        : (info.isCompiled ? `✅ Собрано локально (${info.compiledJsCount || 0} мод.)` : (info.isRepoSource ? '⚠️ Нужна компиляция' : '✅ Готов к игре'));
 
       card.innerHTML = `
         <div>
@@ -3259,19 +3348,20 @@
             <span>• ${formatBytes(info.sizeBytes)} (${info.fileCount} ф.)</span>
             <span>• ${dateStr}</span>
           </div>
-          ${info.isRepoSource
-            ? `<div class="raw-warn" style="margin-top:6px;color:var(--md-primary);background:var(--md-primary-container);border-color:rgba(255,255,255,0.12);">🌿 Репозиторий исходников — откройте «Код» для анализа всех файлов через AI.</div>`
-            : (meta.rawWarn ? `<div class="raw-warn" style="margin-top:6px;">⚠️ ${escapeHtml(meta.rawWarn)}</div>` : '')}
+          ${info.exists && info.isCompiled
+            ? `<div class="raw-warn" style="margin-top:6px;color:var(--md-primary);background:var(--md-primary-container);border-color:rgba(255,255,255,0.12);">⚡ Локальный ESM + preload (${info.compiledJsCount || 0} JS, ${info.vendorCount || 0} библ.${info.compileTimeMs ? `, ${info.compileTimeMs} мс` : ''})</div>`
+            : (info.exists && info.isRepoSource ? `<div class="raw-warn" style="margin-top:6px;">⚠️ Нажмите 🔨 чтобы скомпилировать исходники локально.</div>` : '')}
         </div>
         <div class="m3-progress-wrap" id="prog-wrap-${slotDef.id}">
           <div class="m3-linear-track"><div class="m3-linear-indicator" id="prog-fill-${slotDef.id}"></div></div>
           <div class="m3-progress-text" id="prog-label-${slotDef.id}">Загрузка...</div>
         </div>
         <div class="slot-actions">
-          ${info.exists && info.hasIndexHtml && !info.isRepoSource ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
-          <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', true)">📥 Репо</button>
+          ${info.exists && (info.isCompiled || info.hasIndexHtml) ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
+          <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', false, false)">📥 Репо</button>
           <button class="m3-btn m3-btn-tonal m3-btn-sm" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📦 ZIP</button>
-          ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" style="${info.isRepoSource ? 'flex:1;' : ''}" onclick="openSlotInIde('${slotDef.id}')">Код и AI</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileSlotById('${slotDef.id}')" title="Перекомпилировать локально">🔨</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('${slotDef.id}')">Код и AI</button>` : ''}
           ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="exportSlot('${slotDef.id}')" title="Экспорт в ZIP">📤</button>` : ''}
           ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">🗑️</button>` : ''}
         </div>
@@ -3310,27 +3400,87 @@
       Native.pickAndImportZip(slotId);
     }
 
-    function downloadGithubRepoFromIde(slotOverride) {
-      const selSlot = slotOverride || document.getElementById('ide-slot-select').value;
-      const targetSlot = selSlot === 'official' ? 'slot_a' : selSlot;
-      const repoInput = (document.getElementById('ide-repo-input').value || 'toniov2/cowball').trim();
-      downloadGithubRepoToSlot(targetSlot, repoInput, true);
+    function compileSlotById(slotId) {
+      if (!Native || !Native.compileSlot) {
+        showToast('Локальный компилятор доступен в Android APK');
+        return;
+      }
+      const wrapId = slotId === 'official' ? 'official-progress-wrap' : ('prog-wrap-' + slotId);
+      const fillId = slotId === 'official' ? 'official-progress-fill' : ('prog-fill-' + slotId);
+      const lblId = slotId === 'official' ? 'official-progress-label' : ('prog-label-' + slotId);
+      const w = document.getElementById(wrapId);
+      const f = document.getElementById(fillId);
+      const l = document.getElementById(lblId);
+      if (w) w.classList.add('visible');
+      if (f) f.style.width = '15%';
+      if (l) l.textContent = 'Локальная компиляция исходников...';
+      Native.compileSlot(slotId);
     }
 
-    function downloadGithubRepoToSlot(slotId, repoSlug, openIdeAfter) {
-      const targetSlot = (slotId === 'slot_a' || slotId === 'slot_b' || slotId === 'slot_c') ? slotId : 'slot_a';
+    function compileCurrentSlot() {
+      compileSlotById(state.ideSlot || 'slot_a');
+    }
+
+    window.onCompileProgress = function(data) {
+      const pct = data.percent || 20;
+      const text = `${pct}% • ${data.phase || ''} ${data.fileName || ''}`.trim();
+      const wrapId = data.slotId === 'official' ? 'official-progress-wrap' : ('prog-wrap-' + data.slotId);
+      const fillId = data.slotId === 'official' ? 'official-progress-fill' : ('prog-fill-' + data.slotId);
+      const lblId = data.slotId === 'official' ? 'official-progress-label' : ('prog-label-' + data.slotId);
+      const w = document.getElementById(wrapId);
+      const f = document.getElementById(fillId);
+      const l = document.getElementById(lblId);
+      if (w) w.classList.add('visible');
+      if (f) f.style.width = pct + '%';
+      if (l) l.textContent = text;
+    };
+
+    window.onCompileComplete = function(res) {
+      const wrapId = res.slotId === 'official' ? 'official-progress-wrap' : ('prog-wrap-' + res.slotId);
+      const w = document.getElementById(wrapId);
+      if (w) w.classList.remove('visible');
+      if (res.ok) {
+        refreshSlotsInfo();
+        const msInfo = res.compileTimeMs ? ` за ${res.compileTimeMs} мс` : '';
+        const cacheInfo = res.cacheHits > 0 ? ` (${res.cacheHits} из кэша)` : '';
+        showToast(`✅ Собрано${msInfo}: ${res.compiledJsCount || 0} JS, ${res.vendorCount || 0} библ.${cacheInfo}`);
+      } else {
+        showToast('❌ Ошибка компиляции: ' + (res.error || 'неизвестно'));
+      }
+    };
+
+    function downloadGithubRepoFromIde(slotOverride) {
+      const selSlot = slotOverride || document.getElementById('ide-slot-select').value;
+      const targetSlot = ['official', 'slot_a', 'slot_b', 'slot_c'].includes(selSlot) ? selSlot : 'slot_a';
+      const repoInput = (document.getElementById('ide-repo-input').value || 'toniov2/cowball').trim();
+      downloadGithubRepoToSlot(targetSlot, repoInput, true, false);
+    }
+
+    function downloadGithubRepoToSlot(slotId, repoSlug, openIdeAfter, autoLaunchAfter) {
+      const targetSlot = ['official', 'slot_a', 'slot_b', 'slot_c'].includes(slotId) ? slotId : 'slot_a';
       const repo = (repoSlug || 'toniov2/cowball').trim();
       if (!Native || !Native.downloadGithubRepo) {
         showToast('Скачивание репозитория доступно в Android APK');
         return;
       }
       state.repoDownloadOpenIde = !!openIdeAfter;
-      const cardWrap = document.getElementById('prog-wrap-' + targetSlot);
-      const cardFill = document.getElementById('prog-fill-' + targetSlot);
-      const cardLbl = document.getElementById('prog-label-' + targetSlot);
-      if (cardWrap) cardWrap.classList.add('visible');
-      if (cardFill) cardFill.style.width = '6%';
-      if (cardLbl) cardLbl.textContent = `Подключение к ${repo}...`;
+      state.autoLaunchSlotAfterRepo = autoLaunchAfter ? targetSlot : null;
+
+      if (targetSlot === 'official') {
+        const ow = document.getElementById('official-progress-wrap');
+        const of = document.getElementById('official-progress-fill');
+        const ol = document.getElementById('official-progress-label');
+        if (ow) ow.classList.add('visible');
+        if (of) of.style.width = '6%';
+        if (ol) ol.textContent = `Подключение к GitHub (${repo})...`;
+      } else {
+        const cardWrap = document.getElementById('prog-wrap-' + targetSlot);
+        const cardFill = document.getElementById('prog-fill-' + targetSlot);
+        const cardLbl = document.getElementById('prog-label-' + targetSlot);
+        if (cardWrap) cardWrap.classList.add('visible');
+        if (cardFill) cardFill.style.width = '6%';
+        if (cardLbl) cardLbl.textContent = `Подключение к ${repo}...`;
+      }
 
       const ideWrap = document.getElementById('ide-repo-prog-wrap');
       const ideFill = document.getElementById('ide-repo-prog-fill');
@@ -3345,12 +3495,21 @@
     window.onRepoDownloadProgress = function(data) {
       const pct = data.percent || 10;
       const text = `${pct}% • ${data.phase || ''} ${data.fileName || ''}`.trim();
-      const cardWrap = document.getElementById('prog-wrap-' + data.slotId);
-      const cardFill = document.getElementById('prog-fill-' + data.slotId);
-      const cardLbl = document.getElementById('prog-label-' + data.slotId);
-      if (cardWrap) cardWrap.classList.add('visible');
-      if (cardFill) cardFill.style.width = pct + '%';
-      if (cardLbl) cardLbl.textContent = text;
+      if (data.slotId === 'official') {
+        const ow = document.getElementById('official-progress-wrap');
+        const of = document.getElementById('official-progress-fill');
+        const ol = document.getElementById('official-progress-label');
+        if (ow) ow.classList.add('visible');
+        if (of) of.style.width = pct + '%';
+        if (ol) ol.textContent = text;
+      } else {
+        const cardWrap = document.getElementById('prog-wrap-' + data.slotId);
+        const cardFill = document.getElementById('prog-fill-' + data.slotId);
+        const cardLbl = document.getElementById('prog-label-' + data.slotId);
+        if (cardWrap) cardWrap.classList.add('visible');
+        if (cardFill) cardFill.style.width = pct + '%';
+        if (cardLbl) cardLbl.textContent = text;
+      }
 
       const ideWrap = document.getElementById('ide-repo-prog-wrap');
       const ideFill = document.getElementById('ide-repo-prog-fill');
@@ -3361,26 +3520,41 @@
     };
 
     window.onRepoDownloadComplete = function(res) {
-      const cardWrap = document.getElementById('prog-wrap-' + res.slotId);
-      if (cardWrap) cardWrap.classList.remove('visible');
+      if (res.slotId === 'official') {
+        const ow = document.getElementById('official-progress-wrap');
+        if (ow) ow.classList.remove('visible');
+      } else {
+        const cardWrap = document.getElementById('prog-wrap-' + res.slotId);
+        if (cardWrap) cardWrap.classList.remove('visible');
+      }
       const ideWrap = document.getElementById('ide-repo-prog-wrap');
       if (ideWrap) ideWrap.classList.remove('visible');
+
+      const shouldAutoLaunch = state.autoLaunchSlotAfterRepo === res.slotId;
+      state.autoLaunchSlotAfterRepo = null;
 
       if (res.ok) {
         if (!state.slotMeta[res.slotId]) state.slotMeta[res.slotId] = {};
         state.slotMeta[res.slotId].name = res.repo || 'toniov2/cowball';
-        state.slotMeta[res.slotId].note = `GitHub репо • ${res.fileCount} файлов`;
+        state.slotMeta[res.slotId].note = `GitHub • ${res.compiledJsCount || res.fileCount} модулей`;
         state.slotMeta[res.slotId].rawWarn = '';
         persistState();
         refreshSlotsInfo();
-        showToast(`✅ Скачано ${res.fileCount} файлов из ${res.repo}`);
+        const msLabel = res.compileTimeMs ? ` за ${res.compileTimeMs} мс` : '';
+        showToast(`✅ Готово${msLabel} (${res.compiledJsCount || res.fileCount} мод.)`);
+
+        if (shouldAutoLaunch) {
+          launchSlot(res.slotId);
+          state.repoDownloadOpenIde = false;
+          return;
+        }
 
         if (state.repoDownloadOpenIde || document.getElementById('tab-ide').classList.contains('active')) {
           switchTab('ide');
           document.getElementById('ide-slot-select').value = res.slotId;
           loadSlotFiles(res.slotId, 'src/main');
           switchIdeRightTab('ai');
-          appendAiMessage('assistant', `Репозиторий \`${res.repo}\` скачан в **${res.slotId}** (${res.fileCount} файлов, ${formatBytes(res.sizeBytes)}). Теперь можно запустить **«🔍 Аудит кода»**, **«🛠️ Фикс проекта»** или задать вопрос по любому файлу.`);
+          appendAiMessage('assistant', `Репозиторий \`${res.repo}\` скачан в **${res.slotId}** и скомпилирован${msLabel} (${res.compiledJsCount || res.fileCount} JS, ${res.vendorCount || 0} vendor, ${res.preloadedCount || 0} preload, ${formatBytes(res.sizeBytes)}).`);
         }
       } else {
         showToast('❌ ' + (res.error || 'Ошибка загрузки репозитория'));
@@ -3408,10 +3582,10 @@
       if (wrap) wrap.classList.remove('visible');
       if (res.ok) {
         if (!state.slotMeta[res.slotId]) state.slotMeta[res.slotId] = {};
-        state.slotMeta[res.slotId].rawWarn = res.rawSourcesDetected ? res.rawSourcesHint : '';
+        state.slotMeta[res.slotId].rawWarn = '';
         persistState();
         refreshSlotsInfo();
-        showToast(res.rawSourcesDetected ? '⚠️ Загружены исходники без dist/' : `✅ Распаковано файлов: ${res.fileCount}`);
+        showToast(res.isCompiled ? `✅ ZIP распакован и скомпилирован локально` : `✅ Распаковано файлов: ${res.fileCount}`);
       } else {
         showToast('❌ Ошибка ZIP: ' + (res.error || 'неизвестно'));
       }
@@ -3433,10 +3607,7 @@
     }
 
     function refreshOfficialCache() {
-      if (!Native) return;
-      document.getElementById('official-progress-wrap').classList.add('visible');
-      document.getElementById('official-progress-fill').style.width = '8%';
-      Native.cacheOfficialGame();
+      downloadAndCompileOfficial(false);
     }
 
     window.onOfficialCacheProgress = function(pct, file) {
@@ -3449,16 +3620,14 @@
       document.getElementById('official-progress-wrap').classList.remove('visible');
       if (res.ok) {
         refreshSlotsInfo();
-        showToast(`✅ Кэш обновлён (${formatBytes(res.sizeBytes)})`);
+        showToast(`✅ Локальный кэш обновлён (${formatBytes(res.sizeBytes)})`);
       } else {
         showToast('❌ Ошибка кэша: ' + res.error);
       }
     };
 
     function launchSlot(slotId) {
-      if (slotId !== 'official' && state.slotMeta[slotId] && state.slotMeta[slotId].rawWarn) {
-        showToast('⚠️ Внимание: в слоте сырые исходники без dist/');
-      }
+      state.fpsHistory = [];
       state.activeGameSlot = slotId;
       state.liveSiteContext = null;
       if (!Native) {
@@ -3470,6 +3639,7 @@
         : 'Матч активен';
       Native.launchGame(slotId, JSON.stringify({
         preset: state.preset,
+        perfProfile: state.perfProfile || 'balanced',
         uiScale: state.uiScale,
         haptics: state.haptics,
         gamepad: state.gamepad,
@@ -3766,7 +3936,7 @@
           syncGutterScroll();
         }
         updateCursorPos();
-        loadSlotFiles(state.ideSlot);
+        renderIdeFileList();
       } catch (e) {
         showToast('Не удалось открыть файл');
       }
@@ -3861,8 +4031,10 @@
       if (res.ok) {
         state.ideOriginalContent = content;
         setDirty(false);
-        loadSlotFiles(state.ideSlot);
-        showToast('💾 Сохранено (бэкап в _backups/)');
+        const item = (state.ideFilesCache || []).find(f => f.path === state.ideFile);
+        if (item) item.hasBackup = !!res.hasBackup;
+        renderIdeFileList();
+        showToast(res.hotRecompiled ? '💾 Сохранено и скомпилировано' : '💾 Сохранено (бэкап в _backups/)');
       } else {
         showToast('❌ ' + res.error);
       }
@@ -4754,6 +4926,7 @@ ${ctx.packedText}`;
       updateBoosterMuteBtn();
       updateBoosterGfxBtn();
       updateBoosterDynResBtn();
+      updateBoosterPerfBtn();
       document.body.classList.add('booster-mode');
       updateBoosterTelemetry();
       clearInterval(state.boosterTeleTimer);
@@ -4773,6 +4946,19 @@ ${ctx.packedText}`;
     function updateBoosterDynResBtn() {
       const btn = document.getElementById('booster-dynres-btn');
       if (btn) btn.textContent = state.autoDynamicRes !== false ? '📐 Auto-DPR: Вкл' : '📐 Auto-DPR: Выкл';
+    }
+
+    function updateBoosterPerfBtn() {
+      const btn = document.getElementById('booster-perf-btn');
+      if (btn) btn.textContent = '⚖️ Режим: ' + (PERF_PROFILE_LABELS[state.perfProfile] || 'Баланс');
+    }
+
+    function boosterCyclePerfProfile() {
+      const order = ['balanced', 'gpu', 'cpu', 'ram_saver'];
+      const cur = state.perfProfile || 'balanced';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      setPerfProfile(next);
+      updateBoosterTelemetry();
     }
 
     function boosterCycleGfx() {
@@ -4835,7 +5021,13 @@ ${ctx.packedText}`;
         if (lowEl && t.low1 !== undefined) lowEl.textContent = t.low1;
         const dprEl = document.getElementById('tele-dpr');
         if (dprEl && t.dynDprPct !== undefined) dprEl.textContent = t.dynDprPct + '%';
-        document.getElementById('tele-ram').textContent = t.appRamMb + ' MB';
+        document.getElementById('tele-ram').textContent = (t.appRamMb || 0) + ' / ' + (t.ramCacheMb || 0) + ' MB';
+        const cpuEl = document.getElementById('tele-cpu-summary');
+        if (cpuEl) cpuEl.textContent = `CPU: ${t.cpuCores || '-'} ядер${t.perfHintActive ? ' • ADPF' : ''}`;
+        const ramEl = document.getElementById('tele-ram-summary');
+        if (ramEl) ramEl.textContent = `RAM: кэш ${t.ramCacheMb || 0}/${t.ramBudgetMb || 0} MB (своб. ${t.sysAvailMb || 0} MB)`;
+        const gpuEl = document.getElementById('tele-gpu-summary');
+        if (gpuEl) gpuEl.textContent = `GPU: ${t.activeRefreshHz || 60}/${t.panelMaxHz || 60} Hz • DPR ${t.dynDprPct || 100}%`;
         document.getElementById('tele-temp').textContent = t.batteryTempC.toFixed(1) + '°C';
         const mm = String(Math.floor(t.sessionSec / 60)).padStart(2, '0');
         const ss = String(t.sessionSec % 60).padStart(2, '0');
@@ -4931,11 +5123,13 @@ ${ctx.packedText}`;
       }
       const glTag = d.isWebGL2 ? 'WebGL2' : 'WebGL1';
       const gpuShort = String(d.renderer || 'GPU').replace(/ANGLE \(([^)]+)\)/, '$1').slice(0, 48);
+      const profLabel = PERF_PROFILE_LABELS[d.perfProfile] || d.perfProfile || 'Баланс';
+      const thermNote = (d.thermalCapPct && d.thermalCapPct < 100) ? ` • Термо-лимит ${d.thermalCapPct}%` : '';
       box.innerHTML =
         `<b style="color:var(--md-primary);">🧪 GPU & Render Check:</b> ${glTag} • ${escapeHtml(gpuShort)}<br>` +
-        `Canvas: <b>${d.canvasWidth}×${d.canvasHeight}</b> • DPR: <b>${d.effectiveDpr}</b> (${d.dynDprPct}%) • ` +
+        `Canvas: <b>${d.canvasWidth}×${d.canvasHeight}</b> • DPR: <b>${d.effectiveDpr}</b> (${d.dynDprPct}%${thermNote}) • ` +
         `FPS: <b>${d.fps}</b> (1% Low: <b>${d.onePercentLow}</b>, макс. кадр ${d.maxFrameMs} мс)<br>` +
-        `Текстуры: max ${d.maxTex}px • Aniso ${d.maxAniso}x • Фильтр: <b>${GFX_FILTER_LABELS[d.filter] || d.filter}</b>${d.vignette ? ' + Виньетка' : ''}`;
+        `Режим: <b>${escapeHtml(profLabel)}</b> • Текстуры: max ${d.maxTex}px • Aniso ${d.maxAniso}x • Фильтр: <b>${GFX_FILTER_LABELS[d.filter] || d.filter}</b>${d.vignette ? ' + Виньетка' : ''}`;
       box.classList.add('visible');
     };
 
@@ -5057,6 +5251,7 @@ ${ctx.packedText}`;
     }
 
     function boosterRestart() {
+      state.fpsHistory = [];
       if (Native) Native.restartGame();
     }
 

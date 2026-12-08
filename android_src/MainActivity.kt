@@ -2,6 +2,7 @@ package com.cowball.gamehub
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -19,12 +20,15 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PerformanceHintManager
+import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
+import android.util.LruCache
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.InputDevice
@@ -57,10 +61,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.getcapacitor.BridgeActivity
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -73,6 +81,8 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -83,15 +93,45 @@ class MainActivity : BridgeActivity() {
         const val OFFICIAL_GAME_URL = "https://toniov2.github.io/cowball/"
         const val BUILD_BASE_URL = "https://appassets.androidplatform.net/build/"
         const val PREFS_NAME = "cowball_hub_prefs"
-        private const val ZIP_BUFFER_SIZE = 65536
+        private const val ZIP_BUFFER_SIZE = 131072
+        private const val RAM_CACHE_MAX_BYTES = 24 * 1024 * 1024
+        private const val RAM_CACHE_SINGLE_FILE_LIMIT = 4 * 1024 * 1024
         private val CORS_HEADERS = mapOf(
             "Access-Control-Allow-Origin" to "*",
             "Access-Control-Allow-Methods" to "GET, OPTIONS",
-            "Cache-Control" to "no-cache"
+            "Cache-Control" to "no-store"
+        )
+        private val IMMUTABLE_CORS_HEADERS = mapOf(
+            "Access-Control-Allow-Origin" to "*",
+            "Access-Control-Allow-Methods" to "GET, OPTIONS",
+            "Cache-Control" to "public, max-age=31536000, immutable"
         )
     }
 
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private data class CachedWebAsset(
+        val mime: String,
+        val encoding: String?,
+        val bytes: ByteArray,
+        val immutable: Boolean
+    )
+
+    private val ramAssetCache = object : LruCache<String, CachedWebAsset>(RAM_CACHE_MAX_BYTES) {
+        override fun sizeOf(key: String, value: CachedWebAsset): Int = value.bytes.size.coerceAtLeast(1)
+    }
+    private val ramCacheKeys = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    private val ioThreadIdx = AtomicInteger(0)
+    private val ioExecutor = Executors.newFixedThreadPool(
+        (Runtime.getRuntime().availableProcessors().coerceAtLeast(2) * 2).coerceIn(4, 10)
+    ) { runnable ->
+        Thread({
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            } catch (_: Throwable) {}
+            runnable.run()
+        }, "cowball-bg-${ioThreadIdx.incrementAndGet()}")
+    }
+    private val ioScope = CoroutineScope(SupervisorJob() + ioExecutor.asCoroutineDispatcher())
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private lateinit var rootContainer: FrameLayout
@@ -115,6 +155,7 @@ class MainActivity : BridgeActivity() {
     private var lastBackPressMs: Long = 0L
 
     private var currentPreset: String = "balanced"
+    private var currentPerfProfile: String = "balanced"
     private var currentUiScale: String = "1.0"
     private var currentHaptics: Boolean = true
     private var currentGamepad: Boolean = true
@@ -139,6 +180,17 @@ class MainActivity : BridgeActivity() {
     }
 
     private var detectedRefreshRateHz: Int = 60
+    private var activeRefreshRateHz: Int = 60
+    private var cpuCoreCount: Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(2)
+    private var totalSysRamMb: Int = 4096
+    private var dynamicRamCacheMaxBytes: Int = RAM_CACHE_MAX_BYTES
+    private var perfHintSessionObj: Any? = null
+    private var lastHintTargetNs: Long = 0L
+    private var perfHintActive: Boolean = false
+    private var lastBatteryTempC: Double = 32.0
+    private var lastBatteryTempReadMs: Long = 0L
+    private var lastThermalNotifyMs: Long = 0L
+
     private var lastFps: Int = 60
     private var lastFrameTimeMs: Int = 16
     private var lastDynDprPct: Int = 100
@@ -147,6 +199,8 @@ class MainActivity : BridgeActivity() {
     private var gamePageLoadedAtMs: Long = 0L
     private var freezeAlertShown: Boolean = false
     private var gamepadTesterActive: Boolean = false
+    private var lastDisplayedPillText: String = ""
+    private var lastDisplayedPillColor: Int = 0
 
     private var cutoutLeftPx: Int = 0
     private var cutoutTopPx: Int = 0
@@ -177,14 +231,19 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        recomputeResourceBudgets()
         enableImmersiveFullscreen()
         enableHighRefreshRate()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setupAssetLoader()
         setupDualWebViewHierarchy()
+        updateWebViewResourceAllocation()
         setupCutoutInsets()
         setupBackHandler()
+        ioScope.launch {
+            prewarmSlotIntoMemory("official")
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -196,9 +255,13 @@ class MainActivity : BridgeActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::hubWebView.isInitialized && (!isInGameMode || isBoosterOpen || isIdeOverlayOpen)) {
+            hubWebView.onResume()
+        }
         if (isInGameMode && !isBoosterOpen && !isIdeOverlayOpen) {
             gameWebView.onResume()
         }
+        updateWebViewResourceAllocation()
         enableImmersiveFullscreen()
     }
 
@@ -206,18 +269,168 @@ class MainActivity : BridgeActivity() {
         if (isInGameMode) {
             gameWebView.onPause()
         }
+        if (::hubWebView.isInitialized) {
+            hubWebView.onPause()
+        }
         super.onPause()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE -> {
+                ramAssetCache.evictAll()
+                ramCacheKeys.clear()
+                if (::gameWebView.isInitialized && !isInGameMode) {
+                    mainHandler.post { gameWebView.clearCache(false) }
+                }
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                ramAssetCache.trimToSize((dynamicRamCacheMaxBytes / 2).coerceAtLeast(4 * 1024 * 1024))
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        ramAssetCache.evictAll()
+        ramCacheKeys.clear()
+    }
+
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                (perfHintSessionObj as? PerformanceHintManager.Session)?.close()
+            } catch (_: Throwable) {}
+            perfHintSessionObj = null
+        }
         ioScope.cancel()
+        ioExecutor.shutdownNow()
         if (::gameWebView.isInitialized) {
             gameWebView.destroy()
         }
         super.onDestroy()
     }
 
-    private fun enableHighRefreshRate() {
+    private fun computeTotalSystemRamMb(): Int {
+        return try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memInfo = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(memInfo)
+            (memInfo.totalMem / (1024L * 1024L)).toInt().coerceAtLeast(1024)
+        } catch (_: Throwable) {
+            4096
+        }
+    }
+
+    private fun recomputeResourceBudgets() {
+        totalSysRamMb = computeTotalSystemRamMb()
+        cpuCoreCount = Runtime.getRuntime().availableProcessors().coerceAtLeast(2)
+        val baseBytes = when {
+            totalSysRamMb <= 3072 -> 10 * 1024 * 1024
+            totalSysRamMb <= 5120 -> 18 * 1024 * 1024
+            totalSysRamMb <= 7168 -> 28 * 1024 * 1024
+            else -> 40 * 1024 * 1024
+        }
+        val mult = when (currentPerfProfile) {
+            "ram_saver" -> 0.50
+            "cpu" -> 1.15
+            else -> 1.0
+        }
+        dynamicRamCacheMaxBytes = (baseBytes * mult).toInt().coerceIn(8 * 1024 * 1024, 48 * 1024 * 1024)
+        ramAssetCache.resize(dynamicRamCacheMaxBytes)
+    }
+
+    private fun preferredCompilerWorkers(): Int {
+        return when (currentPerfProfile) {
+            "ram_saver" -> 2
+            "cpu" -> (cpuCoreCount - 1).coerceIn(2, 8)
+            else -> cpuCoreCount.coerceIn(2, 6)
+        }
+    }
+
+    private fun updateCpuPerformanceHintSession(targetHz: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val safeHz = targetHz.coerceIn(30, 240)
+        val targetNs = 1_000_000_000L / safeHz
+        try {
+            val mgr = getSystemService(PerformanceHintManager::class.java) ?: return
+            val existing = perfHintSessionObj as? PerformanceHintManager.Session
+            if (existing == null) {
+                val created = mgr.createHintSession(intArrayOf(Process.myTid()), targetNs)
+                perfHintSessionObj = created
+                lastHintTargetNs = targetNs
+                perfHintActive = created != null
+            } else if (lastHintTargetNs != targetNs) {
+                existing.updateTargetWorkDuration(targetNs)
+                lastHintTargetNs = targetNs
+            }
+        } catch (_: Throwable) {
+            perfHintActive = false
+        }
+    }
+
+    private fun reportFrameWorkDurationNs(frameTimeMs: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            val session = perfHintSessionObj as? PerformanceHintManager.Session ?: return
+            val clampedMs = frameTimeMs.coerceIn(1, 100)
+            session.reportActualWorkDuration(clampedMs * 1_000_000L)
+        } catch (_: Throwable) {}
+    }
+
+    private fun readBatteryTempCachedC(): Double {
+        val now = System.currentTimeMillis()
+        if (now - lastBatteryTempReadMs > 2000L) {
+            lastBatteryTempReadMs = now
+            val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val tempDeci = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 320) ?: 320
+            lastBatteryTempC = tempDeci / 10.0
+        }
+        return lastBatteryTempC
+    }
+
+    private fun updateWebViewResourceAllocation() {
+        if (!::hubWebView.isInitialized || !::gameWebView.isInitialized) return
+        val gameExclusive = isInGameMode && !isBoosterOpen && !isIdeOverlayOpen
+        if (gameExclusive) {
+            hubWebView.setLayerType(View.LAYER_TYPE_NONE, null)
+            gameWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                gameWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                hubWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true)
+            }
+        } else if (isInGameMode) {
+            hubWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            gameWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                hubWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                gameWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
+        } else {
+            hubWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            gameWebView.setLayerType(View.LAYER_TYPE_NONE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                hubWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                gameWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true)
+            }
+        }
+    }
+
+    private fun desiredGameRefreshHz(): Int {
+        if (currentFpsLimit > 0) return currentFpsLimit.coerceIn(30, detectedRefreshRateHz)
+        return when {
+            currentPreset == "eco" -> 60
+            currentPerfProfile == "ram_saver" -> 60
+            currentPreset == "ultra" || currentPerfProfile == "gpu" -> detectedRefreshRateHz
+            else -> 60.coerceAtMost(detectedRefreshRateHz)
+        }
+    }
+
+    private fun applyDisplayRefreshMode(targetHz: Int) {
         try {
             val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 display
@@ -227,23 +440,31 @@ class MainActivity : BridgeActivity() {
             } ?: return
 
             val currentMode = activeDisplay.mode
-            detectedRefreshRateHz = kotlin.math.round(currentMode.refreshRate).toInt().coerceAtLeast(60)
-            val modes = activeDisplay.supportedModes
-            val bestMode = modes
+            val sameResModes = activeDisplay.supportedModes
                 .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
-                .maxByOrNull { it.refreshRate }
-                ?: modes.maxByOrNull { it.refreshRate }
+                .ifEmpty { activeDisplay.supportedModes.toList() }
 
-            if (bestMode != null) {
-                detectedRefreshRateHz = kotlin.math.round(bestMode.refreshRate).toInt().coerceAtLeast(60)
-                if (bestMode.modeId != currentMode.modeId) {
-                    val params = window.attributes
-                    params.preferredDisplayModeId = bestMode.modeId
-                    window.attributes = params
-                }
+            val maxMode = sameResModes.maxByOrNull { it.refreshRate } ?: currentMode
+            detectedRefreshRateHz = kotlin.math.round(maxMode.refreshRate).toInt().coerceAtLeast(60)
+
+            val desiredMode = sameResModes
+                .filter { kotlin.math.round(it.refreshRate).toInt() >= targetHz }
+                .minByOrNull { it.refreshRate }
+                ?: maxMode
+
+            activeRefreshRateHz = kotlin.math.round(desiredMode.refreshRate).toInt().coerceAtLeast(60)
+            if (desiredMode.modeId != currentMode.modeId) {
+                val params = window.attributes
+                params.preferredDisplayModeId = desiredMode.modeId
+                window.attributes = params
             }
+            updateCpuPerformanceHintSession(activeRefreshRateHz)
         } catch (_: Throwable) {
         }
+    }
+
+    private fun enableHighRefreshRate() {
+        applyDisplayRefreshMode(240)
     }
 
     private fun enableImmersiveFullscreen() {
@@ -386,6 +607,9 @@ class MainActivity : BridgeActivity() {
                 setSupportZoom(false)
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            webView.settings.isAlgorithmicDarkeningAllowed = false
+        }
         webView.isHapticFeedbackEnabled = true
         webView.overScrollMode = View.OVER_SCROLL_NEVER
         if (isGame) {
@@ -402,13 +626,8 @@ class MainActivity : BridgeActivity() {
     @SuppressLint("ClickableViewAccessibility")
     private fun createDraggableBoosterBar(): LinearLayout {
         val density = resources.displayMetrics.density
-        val displayFont = try {
-            android.graphics.Typeface.createFromAsset(assets, "www/assets/space_grotesk.ttf")
-        } catch (_: Throwable) {
-            android.graphics.Typeface.DEFAULT_BOLD
-        }
         val uiFont = try {
-            android.graphics.Typeface.createFromAsset(assets, "www/assets/plus_jakarta_sans.ttf")
+            android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
         } catch (_: Throwable) {
             android.graphics.Typeface.DEFAULT_BOLD
         }
@@ -428,10 +647,10 @@ class MainActivity : BridgeActivity() {
         }
 
         boosterPill = TextView(this).apply {
-            text = "⚡ 60 FPS"
+            text = "60 FPS"
             setTextColor(Color.parseColor("#F2F5FA"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            typeface = android.graphics.Typeface.create(displayFont, android.graphics.Typeface.BOLD)
+            typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
             setPadding((12 * density).toInt(), (7 * density).toInt(), (11 * density).toInt(), (7 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
@@ -443,7 +662,7 @@ class MainActivity : BridgeActivity() {
         }
 
         fixErrorPill = TextView(this).apply {
-            text = "🛠️ Фикс"
+            text = "Фикс"
             setTextColor(Color.parseColor("#032613"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
@@ -542,7 +761,7 @@ class MainActivity : BridgeActivity() {
     private fun createCrashBanner(): LinearLayout {
         val density = resources.displayMetrics.density
         val uiFont = try {
-            android.graphics.Typeface.createFromAsset(assets, "www/assets/plus_jakarta_sans.ttf")
+            android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
         } catch (_: Throwable) {
             android.graphics.Typeface.DEFAULT_BOLD
         }
@@ -689,6 +908,8 @@ class MainActivity : BridgeActivity() {
                 isIdeOverlayOpen = false
                 hubWebView.setBackgroundColor(Color.TRANSPARENT)
             }
+            updateWebViewResourceAllocation()
+            hubWebView.onResume()
             hubWebView.visibility = View.VISIBLE
             hubWebView.bringToFront()
             val slotArg = JSONObject.quote(activeSlotId ?: "official")
@@ -702,14 +923,18 @@ class MainActivity : BridgeActivity() {
             isIdeOverlayOpen = false
             if (isInGameMode) {
                 hubWebView.visibility = View.GONE
+                hubWebView.onPause()
                 gameWebView.onResume()
+                updateWebViewResourceAllocation()
                 boosterBar.alpha = 1f
                 boosterBar.visibility = View.VISIBLE
                 boosterBar.bringToFront()
                 scheduleHudAutoFade()
             } else {
+                hubWebView.onResume()
                 hubWebView.setBackgroundColor(Color.parseColor("#0F1114"))
                 hubWebView.visibility = View.VISIBLE
+                updateWebViewResourceAllocation()
             }
             evalHubJs("window.onCloseGameBooster && window.onCloseGameBooster()")
         }
@@ -727,9 +952,12 @@ class MainActivity : BridgeActivity() {
             gameWebView.loadUrl("about:blank")
             gameWebView.onPause()
             gameWebView.visibility = View.GONE
+            hubWebView.onResume()
             hubWebView.setBackgroundColor(Color.parseColor("#0F1114"))
             hubWebView.visibility = View.VISIBLE
             hubWebView.bringToFront()
+            updateWebViewResourceAllocation()
+            applyDisplayRefreshMode(detectedRefreshRateHz)
             evalHubJs("window.onReturnedToHub && window.onReturnedToHub()")
         }
     }
@@ -753,13 +981,19 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun buildGameInjectionScript(): String {
-        val antialias = currentAntialias && currentPreset != "eco"
+        val isEco = currentPreset == "eco"
+        val isUltra = currentPreset == "ultra"
+        val isRamSaver = currentPerfProfile == "ram_saver"
+        val isGpuBoost = currentPerfProfile == "gpu"
+        val isCpuBoost = currentPerfProfile == "cpu"
+        val antialias = currentAntialias && !isEco && !isRamSaver
         val targetDpr = when (currentDprScale) {
             "0.6", "0.75", "1.0", "1.25" -> currentDprScale
-            else -> when (currentPreset) {
-                "eco" -> "0.75"
-                "balanced" -> "1.0"
-                else -> "Math.min(window.__nativeDpr || window.devicePixelRatio || 2, 3)"
+            else -> when {
+                isEco -> "0.72"
+                isUltra && isRamSaver -> "Math.min(window.__nativeDpr || window.devicePixelRatio || 1.25, 1.25)"
+                isUltra -> "Math.min(window.__nativeDpr || window.devicePixelRatio || 1.5, 1.65)"
+                else -> "1.0"
             }
         }
         val uiScale = currentUiScale
@@ -767,10 +1001,26 @@ class MainActivity : BridgeActivity() {
         val fpsLimit = currentFpsLimit
         val muteAudio = currentMuteAudio
         val gfxFilter = JSONObject.quote(currentGfxFilter)
+        val perfProfileQuoted = JSONObject.quote(currentPerfProfile)
         val autoDynamicRes = currentAutoDynamicRes
-        val anisoLevel = if (currentPreset == "eco") 1 else currentAnisoLevel
+        val anisoLevel = when {
+            isEco -> 1
+            isRamSaver -> currentAnisoLevel.coerceAtMost(2)
+            else -> currentAnisoLevel
+        }
         val vignetteEnabled = currentVignette
-        val isEco = currentPreset == "eco"
+        val minDynDpr = when {
+            isGpuBoost -> 0.78
+            isCpuBoost -> 0.58
+            else -> 0.60
+        }
+        val displayRefreshHz = activeRefreshRateHz.coerceAtLeast(60)
+        val dynTargetFps = when {
+            fpsLimit > 0 -> fpsLimit
+            isUltra || isGpuBoost -> displayRefreshHz
+            else -> displayRefreshHz.coerceAtMost(60)
+        }
+        val powerPref = if (isEco) "low-power" else "high-performance"
 
         return """
             (function() {
@@ -779,41 +1029,76 @@ class MainActivity : BridgeActivity() {
                 window.__cowballInjected = true;
                 window.__nativeDpr = window.devicePixelRatio || 1;
                 window.__dynDprScale = 1.0;
+                window.__thermalDprCap = 1.0;
                 window.__autoDynamicRes = $autoDynamicRes;
+                window.__cowballPerfProfile = $perfProfileQuoted;
+                window.__cowballMinDynDpr = $minDynDpr;
                 window.__cowballGfxFilter = $gfxFilter;
                 window.__cowballVignette = $vignetteEnabled;
+                window.__cowballTargetFps = $dynTargetFps;
                 window.__cowballGlInfo = { renderer: 'WebGL2', isWebGL2: true, maxTex: 0, maxAniso: $anisoLevel };
                 window.__cowballLastFps = 60;
                 window.__cowballLastLow1 = 60;
                 window.__cowballLastFrameMs = 16;
 
+                var pendingResizeRaf = 0;
+                function scheduleSyncedResize() {
+                    if (pendingResizeRaf) return;
+                    pendingResizeRaf = (window.requestAnimationFrame || setTimeout)(function() {
+                        pendingResizeRaf = 0;
+                        window.dispatchEvent(new Event('resize'));
+                    });
+                }
+
                 window.__cowballSetDynamicRes = function(enabled) {
                     window.__autoDynamicRes = !!enabled;
-                    if (!enabled && window.__dynDprScale !== 1.0) {
+                    if (!enabled && (window.__dynDprScale !== 1.0 || window.__thermalDprCap !== 1.0)) {
                         window.__dynDprScale = 1.0;
-                        window.dispatchEvent(new Event('resize'));
+                        window.__thermalDprCap = 1.0;
+                        scheduleSyncedResize();
                     }
                 };
 
+                window.__cowballSetPerfProfile = function(profile) {
+                    window.__cowballPerfProfile = profile || 'balanced';
+                    window.__cowballMinDynDpr = (profile === 'gpu') ? 0.78 : (profile === 'cpu' ? 0.58 : 0.60);
+                };
+
+                window.__cowballNotifyThermal = function(tempC) {
+                    if (!window.__autoDynamicRes) return;
+                    var warnC = (window.__cowballPerfProfile === 'gpu') ? 43.0 : (window.__cowballPerfProfile === 'ram_saver' ? 39.0 : 40.5);
+                    var nextCap = 1.0;
+                    if (tempC >= warnC + 2.5) nextCap = 0.78;
+                    else if (tempC >= warnC) nextCap = 0.86;
+                    if (nextCap !== window.__thermalDprCap) {
+                        window.__thermalDprCap = nextCap;
+                        scheduleSyncedResize();
+                    }
+                };
+
+                // 1. Preset DPR + Adaptive Thermal/Frametime Dynamic Resolution override
                 try {
                     Object.defineProperty(window, 'devicePixelRatio', {
                         configurable: true,
                         get: function() {
                             var base = Number($targetDpr) || 1;
-                            var scale = window.__dynDprScale || 1.0;
+                            var scale = Math.min(window.__dynDprScale || 1.0, window.__thermalDprCap || 1.0);
                             return Math.max(0.55, Math.round(base * scale * 100) / 100);
                         }
                     });
                 } catch (e) {}
 
+                // 1b. Drift-free FPS Frame Pacer (zero wrapper overhead when Unlimited/Auto)
                 if ($fpsLimit > 0) {
                     var origRaf = window.requestAnimationFrame.bind(window);
                     var minIntervalMs = 1000 / $fpsLimit;
-                    var lastFrameTs = 0;
+                    var nextTargetTs = 0;
                     window.requestAnimationFrame = function(cb) {
                         return origRaf(function step(ts) {
-                            if (!lastFrameTs || ts - lastFrameTs >= minIntervalMs - 1.5) {
-                                lastFrameTs = ts;
+                            if (!nextTargetTs) nextTargetTs = ts;
+                            if (ts + 2.5 >= nextTargetTs) {
+                                nextTargetTs += minIntervalMs;
+                                if (ts - nextTargetTs > minIntervalMs) nextTargetTs = ts + minIntervalMs;
                                 cb(ts);
                             } else {
                                 origRaf(step);
@@ -822,19 +1107,29 @@ class MainActivity : BridgeActivity() {
                     };
                 }
 
+                // 2. WebGL2 Low-Latency Desynchronized + Anisotropic Texture Pipeline
                 var origGetContext = HTMLCanvasElement.prototype.getContext;
                 HTMLCanvasElement.prototype.getContext = function(type, attrs) {
+                    if (type === '2d') {
+                        var attrs2d = Object.assign({}, attrs || {}, { desynchronized: ${!isEco} });
+                        return origGetContext.call(this, type, attrs2d);
+                    }
                     if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
                         var nextAttrs = Object.assign({}, attrs || {}, {
-                            powerPreference: 'high-performance',
+                            powerPreference: '$powerPref',
                             antialias: $antialias,
-                            desynchronized: true
+                            desynchronized: ${!isEco},
+                            preserveDrawingBuffer: false
                         });
                         var ctx = origGetContext.call(this, type, nextAttrs);
+                        if (!ctx && nextAttrs.desynchronized) {
+                            nextAttrs.desynchronized = false;
+                            ctx = origGetContext.call(this, type, nextAttrs);
+                        }
                         if (ctx && !ctx.__cowballShaderHooked) {
                             ctx.__cowballShaderHooked = true;
                             try {
-                                ctx.hint(ctx.GENERATE_MIPMAP_HINT, $isEco ? ctx.FASTEST : ctx.NICEST);
+                                ctx.hint(ctx.GENERATE_MIPMAP_HINT, ${(isEco || isRamSaver)} ? ctx.FASTEST : ($anisoLevel >= 8 ? ctx.NICEST : ctx.DONT_CARE));
                                 var dbg = ctx.getExtension('WEBGL_debug_renderer_info');
                                 var ren = dbg ? (ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'WebGL2') : 'WebGL2';
                                 window.__cowballGlInfo.renderer = String(ren);
@@ -850,25 +1145,21 @@ class MainActivity : BridgeActivity() {
                                 if (anisoExt) {
                                     var maxAniso = ctx.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4;
                                     var applyAniso = Math.min(maxAniso, anisoTarget);
+                                    var anisoConst = anisoExt.TEXTURE_MAX_ANISOTROPY_EXT;
                                     window.__cowballGlInfo.maxAniso = applyAniso;
                                     if (ctx.generateMipmap) {
                                         var origGenMip = ctx.generateMipmap.bind(ctx);
                                         ctx.generateMipmap = function(target) {
                                             origGenMip(target);
-                                            try {
-                                                ctx.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applyAniso);
-                                            } catch (e) {}
+                                            try { ctx.texParameterf(target, anisoConst, applyAniso); } catch (e) {}
                                         };
                                     }
                                     if (ctx.texParameteri) {
                                         var origTexParamI = ctx.texParameteri.bind(ctx);
                                         ctx.texParameteri = function(target, pname, param) {
                                             origTexParamI(target, pname, param);
-                                            if (target === ctx.TEXTURE_2D && pname === ctx.TEXTURE_MIN_FILTER &&
-                                                (param === ctx.LINEAR_MIPMAP_LINEAR || param === ctx.LINEAR_MIPMAP_NEAREST)) {
-                                                try {
-                                                    ctx.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applyAniso);
-                                                } catch (e) {}
+                                            if (target === 3553 && pname === 10241 && (param === 9987 || param === 9985)) {
+                                                try { ctx.texParameterf(3553, anisoConst, applyAniso); } catch (e) {}
                                             }
                                         };
                                     }
@@ -891,6 +1182,7 @@ class MainActivity : BridgeActivity() {
                     return origGetContext.call(this, type, attrs);
                 };
 
+                // 3. AudioContext auto-resume & optional Mute
                 var audioContexts = [];
                 var OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (OrigAudioCtx) {
@@ -920,6 +1212,7 @@ class MainActivity : BridgeActivity() {
                 window.addEventListener('touchstart', wakeAudio, { passive: true, capture: true });
                 window.addEventListener('pointerdown', wakeAudio, { passive: true, capture: true });
 
+                // 4. Touch lock, GPU Layering (zero extra filter pass in standard mode), Vignette & UI Scale
                 var gfxStyleEl = null;
                 var vignetteEl = null;
                 function buildFilterCss(mode) {
@@ -927,7 +1220,7 @@ class MainActivity : BridgeActivity() {
                     if (mode === 'hdr') return 'contrast(1.15) saturate(1.20) brightness(1.05)';
                     if (mode === 'esport') return 'contrast(1.12) saturate(1.14) brightness(1.07)';
                     if (mode === 'night') return 'contrast(1.06) saturate(0.94) brightness(0.92) sepia(0.05)';
-                    return 'none';
+                    return '';
                 }
                 window.__cowballApplyGfxFilter = function(mode) {
                     window.__cowballGfxFilter = mode || 'standard';
@@ -938,7 +1231,9 @@ class MainActivity : BridgeActivity() {
                         target.appendChild(gfxStyleEl);
                     }
                     var cssFilter = buildFilterCss(mode);
-                    gfxStyleEl.textContent = 'canvas { will-change: transform; transition: filter 0.22s ease; filter: ' + cssFilter + '; }';
+                    gfxStyleEl.textContent = cssFilter
+                        ? ('canvas { transform: translateZ(0); filter: ' + cssFilter + '; }')
+                        : 'canvas { transform: translateZ(0); }';
                     if (vignetteEl) {
                         vignetteEl.style.opacity = window.__cowballVignette ? (mode === 'night' ? '0.88' : '0.68') : '0';
                     }
@@ -948,7 +1243,7 @@ class MainActivity : BridgeActivity() {
                     if (!vignetteEl && document.body) {
                         vignetteEl = document.createElement('div');
                         vignetteEl.id = '__cowball_vignette';
-                        vignetteEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483640;background:radial-gradient(circle at center,transparent 56%,rgba(4,7,12,0.44) 100%);transition:opacity 0.25s ease;opacity:0;';
+                        vignetteEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483640;background:radial-gradient(circle at center,transparent 56%,rgba(4,7,12,0.44) 100%);transition:opacity 0.22s ease;opacity:0;';
                         document.body.appendChild(vignetteEl);
                     }
                     if (vignetteEl) {
@@ -958,13 +1253,16 @@ class MainActivity : BridgeActivity() {
 
                 window.__cowballGetPerfSnapshot = function() {
                     var c = document.querySelector('canvas');
+                    var effScale = Math.min(window.__dynDprScale || 1, window.__thermalDprCap || 1);
                     return JSON.stringify({
                         renderer: window.__cowballGlInfo.renderer,
                         isWebGL2: window.__cowballGlInfo.isWebGL2,
                         maxTex: window.__cowballGlInfo.maxTex,
                         maxAniso: window.__cowballGlInfo.maxAniso,
                         effectiveDpr: window.devicePixelRatio || 1,
-                        dynDprPct: Math.round((window.__dynDprScale || 1) * 100),
+                        dynDprPct: Math.round(effScale * 100),
+                        thermalCapPct: Math.round((window.__thermalDprCap || 1) * 100),
+                        perfProfile: window.__cowballPerfProfile,
                         fps: window.__cowballLastFps,
                         onePercentLow: window.__cowballLastLow1,
                         maxFrameMs: window.__cowballLastFrameMs,
@@ -980,7 +1278,7 @@ class MainActivity : BridgeActivity() {
                     if (!target) return false;
                     var style = document.createElement('style');
                     style.textContent = 'html, body, canvas { touch-action: none !important; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; overscroll-behavior: none !important; } ' +
-                        (('$uiScale' !== '1.0') ? 'button, .controls, .touch-controls, #controls, #hud, .hud { zoom: $uiScale; }' : '');
+                        (('$uiScale' !== '1.0') ? '.controls, .touch-controls, #controls, #hud, .hud { transform: scale($uiScale); transform-origin: center; }' : '');
                     target.appendChild(style);
                     window.__cowballApplyGfxFilter($gfxFilter);
                     window.__cowballSetVignette($vignetteEnabled);
@@ -991,6 +1289,7 @@ class MainActivity : BridgeActivity() {
                 }
                 window.addEventListener('contextmenu', function(e) { e.preventDefault(); }, true);
 
+                // 5. Haptics bridge
                 if ($hapticsEnabled) {
                     var origVibrate = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
                     navigator.vibrate = function(pattern) {
@@ -1008,6 +1307,7 @@ class MainActivity : BridgeActivity() {
                     }, { passive: true, capture: true });
                 }
 
+                // 6. Runtime Crash & Console Interceptor
                 window.addEventListener('error', function(ev) {
                     window.CowballGameBridge && window.CowballGameBridge.reportLog(
                         'error',
@@ -1037,50 +1337,74 @@ class MainActivity : BridgeActivity() {
                     return origWarn.apply(console, arguments);
                 };
 
+                // 7. Zero-GC Frametime Ring Buffer (real 1% Low) & Refresh/Thermal-Aware Adaptive Resolution
                 var frames = 0;
                 var lastCheck = performance.now();
                 var lastFrame = lastCheck;
                 var maxFrameMs = 16;
+                var dtRing = new Float64Array(64);
+                var dtRingCount = 0;
+                var dtRingIdx = 0;
                 var lowStreak = 0;
                 var highStreak = 0;
                 var lastDynSwitch = 0;
+                var lowThreshFps = Math.max(24, Math.round(window.__cowballTargetFps * 0.80));
+                var highThreshFps = Math.max(28, Math.round(window.__cowballTargetFps * 0.94));
+
                 function tickFps(now) {
                     frames++;
                     var dt = now - lastFrame;
-                    if (dt > maxFrameMs) maxFrameMs = dt;
+                    if (dt > 0.5 && dt < 2000) {
+                        dtRing[dtRingIdx] = dt;
+                        dtRingIdx = (dtRingIdx + 1) & 63;
+                        if (dtRingCount < 64) dtRingCount++;
+                        if (dt > maxFrameMs) maxFrameMs = dt;
+                    }
                     lastFrame = now;
                     if (now - lastCheck >= 500) {
                         var fps = Math.round((frames * 1000) / (now - lastCheck));
-                        var worstFps = maxFrameMs > 1 ? Math.min(fps, Math.max(1, Math.round(1000 / maxFrameMs))) : fps;
-                        var dynPct = Math.round((window.__dynDprScale || 1.0) * 100);
+                        var p99Ms = maxFrameMs;
+                        if (dtRingCount >= 8) {
+                            var top1 = 0, top2 = 0;
+                            for (var r = 0; r < dtRingCount; r++) {
+                                var v = dtRing[r];
+                                if (v >= top1) { top2 = top1; top1 = v; }
+                                else if (v > top2) { top2 = v; }
+                            }
+                            p99Ms = top2 > 1 ? top2 : top1;
+                        }
+                        var low1Fps = p99Ms > 1 ? Math.min(fps, Math.max(1, Math.round(1000 / p99Ms))) : fps;
+                        var effScale = Math.min(window.__dynDprScale || 1.0, window.__thermalDprCap || 1.0);
+                        var dynPct = Math.round(effScale * 100);
                         window.__cowballLastFps = fps;
-                        window.__cowballLastLow1 = worstFps;
+                        window.__cowballLastLow1 = low1Fps;
                         window.__cowballLastFrameMs = Math.round(maxFrameMs);
                         if (window.CowballGameBridge) {
                             if (window.CowballGameBridge.reportTelemetry) {
-                                window.CowballGameBridge.reportTelemetry(fps, Math.round(maxFrameMs), dynPct, worstFps);
+                                window.CowballGameBridge.reportTelemetry(fps, Math.round(maxFrameMs), dynPct, low1Fps);
                             } else {
                                 window.CowballGameBridge.reportFps(fps, Math.round(maxFrameMs));
                             }
                         }
-                        if (window.__autoDynamicRes && now - lastDynSwitch > 4500) {
-                            if (fps > 0 && fps < 42) {
+                        var minFloor = window.__cowballMinDynDpr || 0.60;
+                        if (window.__autoDynamicRes && now - lastDynSwitch > 2400) {
+                            if (fps > 0 && fps < lowThreshFps) {
                                 lowStreak++;
                                 highStreak = 0;
-                                if (lowStreak >= 3 && window.__dynDprScale > 0.68) {
-                                    window.__dynDprScale = Math.max(0.68, Math.round((window.__dynDprScale - 0.14) * 100) / 100);
+                                if (lowStreak >= 2 && window.__dynDprScale > minFloor) {
+                                    window.__dynDprScale = Math.max(minFloor, Math.round((window.__dynDprScale - 0.12) * 100) / 100);
                                     lowStreak = 0;
                                     lastDynSwitch = now;
-                                    window.dispatchEvent(new Event('resize'));
+                                    scheduleSyncedResize();
                                 }
-                            } else if (fps >= 55) {
+                            } else if (fps >= highThreshFps) {
                                 highStreak++;
                                 lowStreak = 0;
-                                if (highStreak >= 6 && window.__dynDprScale < 1.0) {
-                                    window.__dynDprScale = Math.min(1.0, Math.round((window.__dynDprScale + 0.12) * 100) / 100);
+                                if (highStreak >= 5 && window.__dynDprScale < 1.0) {
+                                    window.__dynDprScale = Math.min(1.0, Math.round((window.__dynDprScale + 0.10) * 100) / 100);
                                     highStreak = 0;
                                     lastDynSwitch = now;
-                                    window.dispatchEvent(new Event('resize'));
+                                    scheduleSyncedResize();
                                 }
                             }
                         }
@@ -1172,7 +1496,31 @@ class MainActivity : BridgeActivity() {
                 }
 
                 promoteSingleNestedRoot(slotDir)
-                val rawSources = detectRawSources(slotDir)
+                var compiledOk = NativeProjectCompiler.isCompiled(slotDir)
+                var compileSummary = ""
+                var compileTimeMs = 0L
+                if (detectRawSources(slotDir).first || !compiledOk) {
+                    val compRes = NativeProjectCompiler.compileSlot(
+                        slotDir = slotDir,
+                        repoSlug = "",
+                        sharedVendorCacheDir = getSharedVendorCacheDir(),
+                        maxWorkers = preferredCompilerWorkers()
+                    ) { pct, phase, fileName ->
+                        val progJson = JSONObject().apply {
+                            put("slotId", slotId)
+                            put("percent", pct)
+                            put("fileName", if (fileName.isNotEmpty()) "$phase ($fileName)" else phase)
+                            put("count", fileCount)
+                        }
+                        evalHubJs("window.onZipProgress && window.onZipProgress($progJson)")
+                    }
+                    compiledOk = compRes.ok
+                    compileSummary = compRes.summary
+                    compileTimeMs = compRes.compileTimeMs
+                }
+
+                evictSlotRamCache(slotId)
+                prewarmSlotIntoMemory(slotId)
 
                 val totalSize = computeDirSize(slotDir)
                 val resultJson = JSONObject().apply {
@@ -1180,9 +1528,12 @@ class MainActivity : BridgeActivity() {
                     put("slotId", slotId)
                     put("fileCount", countFiles(slotDir))
                     put("sizeBytes", totalSize)
-                    put("rawSourcesDetected", rawSources.first)
-                    put("rawSourcesHint", rawSources.second)
-                    put("hasIndexHtml", File(slotDir, "index.html").exists())
+                    put("isCompiled", compiledOk)
+                    put("compiledSummary", compileSummary)
+                    put("compileTimeMs", compileTimeMs)
+                    put("rawSourcesDetected", false)
+                    put("rawSourcesHint", "")
+                    put("hasIndexHtml", File(slotDir, "index.html").exists() || compiledOk)
                 }
                 evalHubJs("window.onZipComplete && window.onZipComplete($resultJson)")
             } catch (t: Throwable) {
@@ -1238,6 +1589,9 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun detectRawSources(slotDir: File): Pair<Boolean, String> {
+        if (NativeProjectCompiler.isCompiled(slotDir)) {
+            return false to ""
+        }
         val hasViteOrPkg = File(slotDir, "vite.config.ts").exists() ||
             File(slotDir, "vite.config.js").exists() ||
             File(slotDir, "package.json").exists()
@@ -1252,7 +1606,7 @@ class MainActivity : BridgeActivity() {
         } else false
 
         return if ((hasViteOrPkg && !hasCompiledBundles) || indexRefsRawTs) {
-            true to "Загружены сырые исходники (vite.config.ts / package.json) без скомпилированного бандла в assets/. Соберите проект: npm install && npm run build, затем упакуйте содержимое папки dist/ в ZIP."
+            true to "Требуется локальная компиляция исходников"
         } else {
             false to ""
         }
@@ -1275,7 +1629,10 @@ class MainActivity : BridgeActivity() {
         if (!dir.exists()) return 0L
         var sum = 0L
         dir.walkTopDown().forEach {
-            if (it.isFile && !it.absolutePath.contains("${File.separator}_backups${File.separator}")) {
+            if (it.isFile &&
+                !it.absolutePath.contains("${File.separator}_backups${File.separator}") &&
+                !it.absolutePath.contains("${File.separator}_compiled${File.separator}")
+            ) {
                 sum += it.length()
             }
         }
@@ -1285,7 +1642,9 @@ class MainActivity : BridgeActivity() {
     private fun countFiles(dir: File): Int {
         if (!dir.exists()) return 0
         return dir.walkTopDown().count {
-            it.isFile && !it.absolutePath.contains("${File.separator}_backups${File.separator}")
+            it.isFile &&
+                !it.absolutePath.contains("${File.separator}_backups${File.separator}") &&
+                !it.absolutePath.contains("${File.separator}_compiled${File.separator}")
         }
     }
 
@@ -1367,33 +1726,221 @@ class MainActivity : BridgeActivity() {
         }
     }
 
-    private fun buildCorsResponse(file: File): WebResourceResponse {
+    private fun resolveSlotDir(slotId: String): File {
+        if (slotId == "official") {
+            val nativeOfficial = File(File(filesDir, "builds"), "official")
+            val legacyCache = File(filesDir, "official_cache")
+            return if (nativeOfficial.exists() || !legacyCache.exists()) nativeOfficial else legacyCache
+        }
+        return File(File(filesDir, "builds"), slotId)
+    }
+
+    private fun getSharedVendorCacheDir(): File = File(filesDir, "vendor_cache_v3")
+
+    private fun ramCacheKey(slotId: String, relPath: String): String {
+        val clean = relPath.trimStart('/').substringBefore('?').substringBefore('#')
+        return "$slotId/$clean"
+    }
+
+    private fun evictSlotRamCache(slotId: String) {
+        val prefix = "$slotId/"
+        val toRemove = synchronized(ramCacheKeys) {
+            ramCacheKeys.filter { it.startsWith(prefix) }
+        }
+        toRemove.forEach { key ->
+            ramAssetCache.remove(key)
+            ramCacheKeys.remove(key)
+        }
+    }
+
+    private fun evictOtherSlotsRamCache(keepSlotId: String) {
+        val keepPrefix = "$keepSlotId/"
+        val toRemove = synchronized(ramCacheKeys) {
+            ramCacheKeys.filter { !it.startsWith(keepPrefix) }
+        }
+        toRemove.forEach { key ->
+            ramAssetCache.remove(key)
+            ramCacheKeys.remove(key)
+        }
+    }
+
+    private fun prewarmSlotIntoMemory(slotId: String): Int {
+        val slotDir = File(File(filesDir, "builds"), slotId)
+        if (!slotDir.exists()) return 0
+        val compiledDir = File(slotDir, "_compiled")
+        val targetRoot = if (compiledDir.exists()) compiledDir else slotDir
+        val rootPath = targetRoot.canonicalPath
+        val isRamSaver = currentPerfProfile == "ram_saver"
+        val singleFileLimit = if (isRamSaver) 1536L * 1024L else RAM_CACHE_SINGLE_FILE_LIMIT.toLong()
+        val totalBudgetCap = (dynamicRamCacheMaxBytes * (if (isRamSaver) 55L else 85L)) / 100L
+        var loadedCount = 0
+        var totalLoadedBytes = 0L
+
+        try {
+            val files = targetRoot.walkTopDown()
+                .filter { f ->
+                    val ext = f.extension.lowercase(Locale.US)
+                    f.isFile &&
+                        !f.canonicalPath.contains("${File.separator}_backups${File.separator}") &&
+                        f.name != ".cowball_compiled.json" &&
+                        f.length() in 1L..singleFileLimit &&
+                        (!isRamSaver || ext in setOf("html", "js", "mjs", "css", "json", "glsl", "vert", "frag"))
+                }
+                .sortedBy { f ->
+                    when (f.extension.lowercase(Locale.US)) {
+                        "html" -> 0
+                        "js", "mjs", "css" -> 1
+                        "json", "wasm" -> 2
+                        else -> 3
+                    }
+                }
+                .toList()
+
+            for (file in files) {
+                if (totalLoadedBytes >= totalBudgetCap) break
+                val rel = file.canonicalPath.removePrefix(rootPath).trimStart(File.separatorChar).replace(File.separatorChar, '/')
+                val cacheRel = if (targetRoot === compiledDir) "_compiled/$rel" else rel
+                val key = ramCacheKey(slotId, cacheRel)
+                if (ramAssetCache.get(key) == null) {
+                    val bytes = file.readBytes()
+                    val mime = mimeTypeFor(file.name)
+                    val encoding = if (mime.startsWith("text/") || mime == "application/javascript" || mime == "application/json" || mime == "image/svg+xml") "utf-8" else null
+                    val ext = file.extension.lowercase(Locale.US)
+                    val immutable = ext in setOf("mjs", "glb", "gltf", "png", "jpg", "jpeg", "webp", "svg", "mp3", "ogg", "wav", "woff", "woff2", "ttf", "wasm")
+                    ramAssetCache.put(key, CachedWebAsset(mime, encoding, bytes, immutable))
+                    ramCacheKeys.add(key)
+                    if (targetRoot === compiledDir) {
+                        val altKey = ramCacheKey(slotId, rel)
+                        ramAssetCache.put(altKey, CachedWebAsset(mime, encoding, bytes, immutable))
+                        ramCacheKeys.add(altKey)
+                    }
+                    totalLoadedBytes += bytes.size
+                    loadedCount++
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return loadedCount
+    }
+
+    private fun injectEarlyRuntimeIntoHtml(htmlBytes: ByteArray): ByteArray {
+        return try {
+            val html = String(htmlBytes, Charsets.UTF_8)
+            if (html.contains("data-cowball-boot=\"1\"")) return htmlBytes
+            val bootScript = """<script data-cowball-boot="1">${buildGameInjectionScript()}</script>"""
+            val patched = when {
+                html.contains("<head>", ignoreCase = true) -> {
+                    val idx = html.indexOf("<head>", ignoreCase = true) + 6
+                    html.substring(0, idx) + "\n  $bootScript\n" + html.substring(idx)
+                }
+                html.contains("<head ", ignoreCase = true) -> {
+                    val start = html.indexOf("<head ", ignoreCase = true)
+                    val close = html.indexOf('>', start)
+                    if (close > 0) html.substring(0, close + 1) + "\n  $bootScript\n" + html.substring(close + 1)
+                    else "$bootScript\n$html"
+                }
+                else -> "$bootScript\n$html"
+            }
+            patched.toByteArray(Charsets.UTF_8)
+        } catch (_: Throwable) {
+            htmlBytes
+        }
+    }
+
+    private fun buildMemoryCorsResponse(cached: CachedWebAsset, injectEarlyHtml: Boolean): WebResourceResponse {
+        val bytes = if (injectEarlyHtml && cached.mime == "text/html") {
+            injectEarlyRuntimeIntoHtml(cached.bytes)
+        } else {
+            cached.bytes
+        }
+        val baseHeaders = if (cached.immutable) IMMUTABLE_CORS_HEADERS else CORS_HEADERS
+        val headers = baseHeaders + ("Content-Length" to bytes.size.toString())
+        return WebResourceResponse(
+            cached.mime,
+            cached.encoding,
+            200,
+            "OK",
+            headers,
+            ByteArrayInputStream(bytes)
+        )
+    }
+
+    private fun buildCorsResponse(file: File, injectEarlyHtml: Boolean = false): WebResourceResponse {
         val mime = mimeTypeFor(file.name)
         val encoding = if (mime.startsWith("text/") || mime == "application/javascript" || mime == "application/json" || mime == "image/svg+xml") "utf-8" else null
+        val ext = file.extension.lowercase(Locale.US)
+        val immutable = ext in setOf("mjs", "glb", "gltf", "png", "jpg", "jpeg", "webp", "svg", "mp3", "ogg", "wav", "woff", "woff2", "ttf", "wasm")
+        val baseHeaders = if (immutable) IMMUTABLE_CORS_HEADERS else CORS_HEADERS
+
+        if (injectEarlyHtml && mime == "text/html") {
+            val bytes = injectEarlyRuntimeIntoHtml(file.readBytes())
+            val headers = baseHeaders + ("Content-Length" to bytes.size.toString())
+            return WebResourceResponse(mime, encoding, 200, "OK", headers, ByteArrayInputStream(bytes))
+        }
+
+        val len = file.length()
+        val headers = if (len > 0L) baseHeaders + ("Content-Length" to len.toString()) else baseHeaders
         return WebResourceResponse(
             mime,
             encoding,
             200,
             "OK",
-            CORS_HEADERS,
+            headers,
             BufferedInputStream(FileInputStream(file), ZIP_BUFFER_SIZE)
         )
+    }
+
+    private fun resolveLocalSlotAsset(slotDir: File, relPath: String): File? {
+        val clean = relPath.trimStart('/').substringBefore('?').substringBefore('#')
+        if (clean.isEmpty() || clean.startsWith("_backups") || clean == ".cowball_compiled.json") return null
+        val canonicalSlot = slotDir.canonicalPath
+        val candidates = listOf(
+            File(slotDir, clean),
+            File(slotDir, "_compiled/$clean"),
+            File(slotDir, "public/$clean"),
+            File(slotDir, "$clean.js"),
+            File(slotDir, "_compiled/$clean.js"),
+            File(slotDir, "$clean/index.js"),
+            File(slotDir, "_compiled/$clean/index.js")
+        )
+        for (cand in candidates) {
+            if (cand.canonicalPath.startsWith(canonicalSlot + File.separator) && cand.exists() && cand.isFile) {
+                return cand
+            }
+        }
+        return null
     }
 
     private inner class BuildsPathHandler(private val buildsRoot: File) : WebViewAssetLoader.PathHandler {
         override fun handle(path: String): WebResourceResponse? {
             return try {
                 val clean = path.trimStart('/').substringBefore('?').substringBefore('#')
-                val target = File(buildsRoot, clean)
+                val slotName = clean.substringBefore('/')
+                val rest = clean.substringAfter('/', "")
+                val isGameEntryHtml = rest.equals("index.html", true) || rest.equals("_compiled/index.html", true)
+
+                if (slotName.isNotEmpty() && rest.isNotEmpty()) {
+                    ramAssetCache.get(ramCacheKey(slotName, rest))?.let {
+                        return buildMemoryCorsResponse(it, injectEarlyHtml = isGameEntryHtml)
+                    }
+                }
+
+                val directTarget = File(buildsRoot, clean)
                 val canonicalRoot = buildsRoot.canonicalPath
-                val canonicalTarget = target.canonicalPath
+                val canonicalTarget = directTarget.canonicalPath
                 if (!canonicalTarget.startsWith(canonicalRoot + File.separator)) {
                     return null
                 }
-                if (!target.exists() || !target.isFile) {
-                    return null
+                if (directTarget.exists() && directTarget.isFile) {
+                    return buildCorsResponse(directTarget, injectEarlyHtml = isGameEntryHtml)
                 }
-                buildCorsResponse(target)
+                if (slotName.isNotEmpty() && rest.isNotEmpty()) {
+                    val slotDir = File(buildsRoot, slotName)
+                    resolveLocalSlotAsset(slotDir, rest)?.let {
+                        return buildCorsResponse(it, injectEarlyHtml = isGameEntryHtml)
+                    }
+                }
+                null
             } catch (_: Throwable) {
                 null
             }
@@ -1439,13 +1986,16 @@ class MainActivity : BridgeActivity() {
             val urlStr = url.toString()
 
             val slot = activeSlotId
-            if (slot != null && slot != "official" && url.host == "appassets.androidplatform.net") {
+            if (slot != null && url.host == "appassets.androidplatform.net") {
                 val reqPath = (url.path ?: "").substringBefore('?').substringBefore('#')
                 if (!reqPath.startsWith("/build/") && !reqPath.startsWith("/assets/www/")) {
                     val rel = reqPath.trimStart('/')
-                    val localFile = File(File(filesDir, "builds/$slot"), rel)
-                    if (localFile.exists() && localFile.isFile) {
-                        return buildCorsResponse(localFile)
+                    ramAssetCache.get(ramCacheKey(slot, rel))?.let {
+                        return buildMemoryCorsResponse(it, injectEarlyHtml = rel.equals("index.html", true))
+                    }
+                    val slotDir = File(File(filesDir, "builds"), slot)
+                    resolveLocalSlotAsset(slotDir, rel)?.let {
+                        return buildCorsResponse(it, injectEarlyHtml = it.name.equals("index.html", true))
                     }
                 }
                 return gameAssetLoader.shouldInterceptRequest(url)
@@ -1459,35 +2009,41 @@ class MainActivity : BridgeActivity() {
                     .substringBefore('#')
                     .ifEmpty { "index.html" }
                     .let { if (it.endsWith("/")) "${it}index.html" else it }
+                val isHtmlEntry = relPath == "index.html" || relPath.endsWith("/index.html", true)
 
                 val cacheDir = File(filesDir, "official_cache")
                 val cachedFile = File(cacheDir, relPath)
-                val isStaticAsset = relPath != "index.html" && !relPath.endsWith(".html")
                 if (cachedFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator) && cachedFile.exists() && cachedFile.isFile && cachedFile.length() > 0) {
-                    if (!isNetworkAvailable() || (currentFastCacheFirst && isStaticAsset)) {
-                        return buildCorsResponse(cachedFile)
+                    if (!isNetworkAvailable() || currentFastCacheFirst) {
+                        return buildCorsResponse(cachedFile, injectEarlyHtml = isHtmlEntry)
                     }
                 }
 
                 if (isNetworkAvailable() && request.method.equals("GET", ignoreCase = true)) {
+                    var conn: HttpURLConnection? = null
                     try {
-                        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        val isStaticAsset = !isHtmlEntry && !relPath.endsWith(".html")
+                        conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                             connectTimeout = if (isStaticAsset) 5000 else 2500
                             readTimeout = if (isStaticAsset) 10000 else 4000
                             requestMethod = "GET"
                         }
                         if (conn.responseCode in 200..299) {
-                            val bytes = conn.inputStream.readBytes()
+                            val rawBytes = conn.inputStream.readBytes()
                             cachedFile.parentFile?.mkdirs()
-                            FileOutputStream(cachedFile).use { it.write(bytes) }
+                            FileOutputStream(cachedFile).use { it.write(rawBytes) }
                             val mime = mimeTypeFor(cachedFile.name)
                             val encoding = if (mime.startsWith("text/") || mime == "application/javascript" || mime == "application/json") "utf-8" else null
-                            return WebResourceResponse(mime, encoding, 200, "OK", CORS_HEADERS, ByteArrayInputStream(bytes))
+                            val respBytes = if (isHtmlEntry) injectEarlyRuntimeIntoHtml(rawBytes) else rawBytes
+                            val headers = CORS_HEADERS + ("Content-Length" to respBytes.size.toString())
+                            return WebResourceResponse(mime, encoding, 200, "OK", headers, ByteArrayInputStream(respBytes))
                         }
                     } catch (_: Throwable) {
                         if (cachedFile.exists() && cachedFile.isFile) {
-                            return buildCorsResponse(cachedFile)
+                            return buildCorsResponse(cachedFile, injectEarlyHtml = isHtmlEntry)
                         }
+                    } finally {
+                        try { conn?.disconnect() } catch (_: Throwable) {}
                     }
                 }
             }
@@ -1508,7 +2064,20 @@ class MainActivity : BridgeActivity() {
             lastFrameTimeMs = frameTimeMs
             lastDynDprPct = dynDprPct
             lastOnePercentLow = onePercentLow
+            reportFrameWorkDurationNs(frameTimeMs)
             val now = System.currentTimeMillis()
+            if (now - lastThermalNotifyMs > 3000L && isInGameMode) {
+                lastThermalNotifyMs = now
+                val tempC = readBatteryTempCachedC()
+                mainHandler.post {
+                    if (isInGameMode) {
+                        gameWebView.evaluateJavascript(
+                            "window.__cowballNotifyThermal && window.__cowballNotifyThermal($tempC)",
+                            null
+                        )
+                    }
+                }
+            }
             if (fps == 0 && gamePageLoadedAtMs > 0 && now - gamePageLoadedAtMs > 4500L) {
                 if (zeroFpsSinceMs == 0L) zeroFpsSinceMs = now
                 if (currentAutoCrashBanner && now - zeroFpsSinceMs > 3000L && !freezeAlertShown) {
@@ -1523,15 +2092,20 @@ class MainActivity : BridgeActivity() {
                 zeroFpsSinceMs = 0L
             }
 
-            mainHandler.post {
-                val dprSuffix = if (dynDprPct < 100) " • ${dynDprPct}%" else ""
-                boosterPill.text = "⚡ $fps FPS$dprSuffix"
-                val fpsColor = when {
-                    fps >= 50 -> Color.parseColor("#A6F4C5")
-                    fps >= 30 -> Color.parseColor("#FFD573")
-                    else -> Color.parseColor("#FFB4AB")
+            val dprSuffix = if (dynDprPct < 100) " • ${dynDprPct}%" else ""
+            val nextText = "$fps FPS$dprSuffix"
+            val nextColor = when {
+                fps >= 50 -> Color.parseColor("#A6F4C5")
+                fps >= 30 -> Color.parseColor("#FFD573")
+                else -> Color.parseColor("#FFB4AB")
+            }
+            if (nextText != lastDisplayedPillText || nextColor != lastDisplayedPillColor) {
+                lastDisplayedPillText = nextText
+                lastDisplayedPillColor = nextColor
+                mainHandler.post {
+                    boosterPill.text = nextText
+                    boosterPill.setTextColor(nextColor)
                 }
-                boosterPill.setTextColor(fpsColor)
             }
             if (isBoosterOpen) {
                 evalHubJs("window.onBoosterTelemetry && window.onBoosterTelemetry($fps, $frameTimeMs, $dynDprPct, $onePercentLow)")
@@ -1596,9 +2170,33 @@ class MainActivity : BridgeActivity() {
         fun getDeviceCapabilities(): String {
             return JSONObject().apply {
                 put("refreshRateHz", detectedRefreshRateHz)
+                put("activeRefreshHz", activeRefreshRateHz)
                 put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
                 put("androidSdk", Build.VERSION.SDK_INT)
+                put("cpuCores", cpuCoreCount)
+                put("sysTotalMb", totalSysRamMb)
+                put("ramBudgetMb", (dynamicRamCacheMaxBytes / (1024L * 1024L)).toInt())
+                put("perfProfile", currentPerfProfile)
+                put("perfHintSupported", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
             }.toString()
+        }
+
+        @JavascriptInterface
+        fun setPerfProfileLive(profile: String) {
+            currentPerfProfile = when (profile) {
+                "gpu", "cpu", "ram_saver" -> profile
+                else -> "balanced"
+            }
+            recomputeResourceBudgets()
+            mainHandler.post {
+                if (isInGameMode) {
+                    applyDisplayRefreshMode(desiredGameRefreshHz())
+                    gameWebView.evaluateJavascript(
+                        "window.__cowballSetPerfProfile && window.__cowballSetPerfProfile(${JSONObject.quote(currentPerfProfile)})",
+                        null
+                    )
+                }
+            }
         }
 
         @JavascriptInterface
@@ -1610,36 +2208,111 @@ class MainActivity : BridgeActivity() {
         }
 
         @JavascriptInterface
+        fun prewarmSlot(slotId: String) {
+            val targetId = if (slotId in listOf("official", "slot_a", "slot_b", "slot_c")) slotId else "official"
+            ioScope.launch {
+                prewarmSlotIntoMemory(targetId)
+            }
+        }
+
+        @JavascriptInterface
         fun getSlotsInfo(): String {
             val arr = JSONArray()
             val buildsRoot = File(filesDir, "builds")
             listOf("slot_a", "slot_b", "slot_c").forEach { id ->
                 val dir = File(buildsRoot, id)
                 val fCount = countFiles(dir)
+                val isComp = NativeProjectCompiler.isCompiled(dir)
+                val mf = NativeProjectCompiler.readManifest(dir)
                 val obj = JSONObject().apply {
                     put("slotId", id)
                     put("exists", dir.exists() && fCount > 0)
-                    put("hasIndexHtml", File(dir, "index.html").exists())
-                    put("isRepoSource", dir.exists() && detectRawSources(dir).first)
+                    put("hasIndexHtml", File(dir, "index.html").exists() || isComp)
+                    put("isCompiled", isComp)
+                    put("compiledJsCount", mf?.optInt("compiledJsCount", 0) ?: 0)
+                    put("vendorCount", mf?.optInt("vendorCount", 0) ?: 0)
+                    put("compileTimeMs", mf?.optLong("compileTimeMs", 0L) ?: 0L)
+                    put("preloadedCount", mf?.optInt("preloadedCount", 0) ?: 0)
+                    put("isRepoSource", dir.exists() && !isComp && detectRawSources(dir).first)
                     put("sizeBytes", computeDirSize(dir))
                     put("fileCount", fCount)
                     put("lastModified", if (dir.exists()) dir.lastModified() else 0L)
                 }
                 arr.put(obj)
             }
+            val nativeOfficialDir = File(buildsRoot, "official")
+            val officialCompiled = NativeProjectCompiler.isCompiled(nativeOfficialDir)
+            val officialMf = NativeProjectCompiler.readManifest(nativeOfficialDir)
             val officialCache = File(filesDir, "official_cache")
             val res = JSONObject().apply {
                 put("slots", arr)
-                put("officialCached", File(officialCache, "index.html").exists())
-                put("officialCacheSize", computeDirSize(officialCache))
-                put("officialCacheFiles", countFiles(officialCache))
-                put("officialCacheTime", if (officialCache.exists()) officialCache.lastModified() else 0L)
+                put("officialCompiled", officialCompiled)
+                put("officialCompiledSize", computeDirSize(nativeOfficialDir))
+                put("officialCompiledFiles", countFiles(nativeOfficialDir))
+                put("officialCompiledTime", if (nativeOfficialDir.exists()) nativeOfficialDir.lastModified() else 0L)
+                put("officialCompiledJs", officialMf?.optInt("compiledJsCount", 0) ?: 0)
+                put("officialCompiledVendors", officialMf?.optInt("vendorCount", 0) ?: 0)
+                put("officialCompileTimeMs", officialMf?.optLong("compileTimeMs", 0L) ?: 0L)
+                put("officialPreloadedCount", officialMf?.optInt("preloadedCount", 0) ?: 0)
+                put("officialCached", officialCompiled || File(officialCache, "index.html").exists())
+                put("officialCacheSize", if (officialCompiled) computeDirSize(nativeOfficialDir) else computeDirSize(officialCache))
+                put("officialCacheFiles", if (officialCompiled) countFiles(nativeOfficialDir) else countFiles(officialCache))
+                put("officialCacheTime", if (officialCompiled) nativeOfficialDir.lastModified() else if (officialCache.exists()) officialCache.lastModified() else 0L)
+                put("ramCacheBytes", ramAssetCache.size())
             }
             return res.toString()
         }
 
         @JavascriptInterface
+        fun compileSlot(slotId: String) {
+            val targetId = if (slotId in listOf("official", "slot_a", "slot_b", "slot_c")) slotId else "slot_a"
+            ioScope.launch {
+                val slotDir = File(File(filesDir, "builds"), targetId)
+                try {
+                    val prevRepo = NativeProjectCompiler.readManifest(slotDir)?.optString("repo", "") ?: ""
+                    val res = NativeProjectCompiler.compileSlot(
+                        slotDir = slotDir,
+                        repoSlug = prevRepo,
+                        sharedVendorCacheDir = getSharedVendorCacheDir(),
+                        maxWorkers = preferredCompilerWorkers()
+                    ) { pct, phase, fileName ->
+                        val prog = JSONObject().apply {
+                            put("slotId", targetId)
+                            put("percent", pct)
+                            put("phase", phase)
+                            put("fileName", fileName)
+                        }
+                        evalHubJs("window.onCompileProgress && window.onCompileProgress($prog)")
+                    }
+                    evictSlotRamCache(targetId)
+                    val prewarmed = if (res.ok) prewarmSlotIntoMemory(targetId) else 0
+                    val out = JSONObject().apply {
+                        put("ok", res.ok)
+                        put("slotId", targetId)
+                        put("compiledJsCount", res.compiledJsCount)
+                        put("vendorCount", res.vendorCount)
+                        put("compileTimeMs", res.compileTimeMs)
+                        put("cacheHits", res.cacheHits)
+                        put("preloadedCount", res.preloadedCount)
+                        put("ramPrewarmed", prewarmed)
+                        put("summary", res.summary)
+                        put("error", res.error)
+                    }
+                    evalHubJs("window.onCompileComplete && window.onCompileComplete($out)")
+                } catch (t: Throwable) {
+                    val err = JSONObject().apply {
+                        put("ok", false)
+                        put("slotId", targetId)
+                        put("error", t.message ?: "Ошибка компиляции")
+                    }
+                    evalHubJs("window.onCompileComplete && window.onCompileComplete($err)")
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun deleteSlot(slotId: String): String {
+            evictSlotRamCache(slotId)
             val dir = File(File(filesDir, "builds"), slotId)
             val deleted = if (dir.exists()) dir.deleteRecursively() else true
             return JSONObject().apply { put("ok", deleted) }.toString()
@@ -1647,16 +2320,17 @@ class MainActivity : BridgeActivity() {
 
         @JavascriptInterface
         fun listBuildFiles(slotId: String): String {
-            val baseDir = if (slotId == "official") {
-                File(filesDir, "official_cache")
-            } else {
-                File(File(filesDir, "builds"), slotId)
-            }
+            val baseDir = resolveSlotDir(slotId)
             val list = JSONArray()
             if (baseDir.exists()) {
                 val basePath = baseDir.canonicalPath
                 baseDir.walkTopDown()
-                    .filter { it.isFile && !it.canonicalPath.contains("${File.separator}_backups${File.separator}") }
+                    .filter {
+                        it.isFile &&
+                            !it.canonicalPath.contains("${File.separator}_backups${File.separator}") &&
+                            !it.canonicalPath.contains("${File.separator}_compiled${File.separator}") &&
+                            it.name != ".cowball_compiled.json"
+                    }
                     .sortedBy { it.canonicalPath }
                     .forEach { file ->
                         val rel = file.canonicalPath.removePrefix(basePath).trimStart(File.separatorChar)
@@ -1676,11 +2350,7 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun readBuildFile(slotId: String, relativePath: String): String {
             return try {
-                val baseDir = if (slotId == "official") {
-                    File(filesDir, "official_cache")
-                } else {
-                    File(File(filesDir, "builds"), slotId)
-                }
+                val baseDir = resolveSlotDir(slotId)
                 val target = File(baseDir, relativePath)
                 if (!target.canonicalPath.startsWith(baseDir.canonicalPath + File.separator)) {
                     throw SecurityException("Invalid path")
@@ -1701,11 +2371,7 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun writeBuildFile(slotId: String, relativePath: String, content: String): String {
             return try {
-                val baseDir = if (slotId == "official") {
-                    File(filesDir, "official_cache")
-                } else {
-                    File(File(filesDir, "builds"), slotId)
-                }
+                val baseDir = resolveSlotDir(slotId)
                 val target = File(baseDir, relativePath)
                 if (!target.canonicalPath.startsWith(baseDir.canonicalPath + File.separator)) {
                     throw SecurityException("Invalid path")
@@ -1718,9 +2384,12 @@ class MainActivity : BridgeActivity() {
                 }
                 target.parentFile?.mkdirs()
                 target.writeText(content, Charsets.UTF_8)
+                val hotRecompiled = NativeProjectCompiler.recompileSingleFile(baseDir, relativePath, getSharedVendorCacheDir())
+                evictSlotRamCache(slotId)
                 JSONObject().apply {
                     put("ok", true)
                     put("hasBackup", backupFile.exists())
+                    put("hotRecompiled", hotRecompiled)
                 }.toString()
             } catch (t: Throwable) {
                 JSONObject().apply {
@@ -1733,11 +2402,7 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun restoreBackup(slotId: String, relativePath: String): String {
             return try {
-                val baseDir = if (slotId == "official") {
-                    File(filesDir, "official_cache")
-                } else {
-                    File(File(filesDir, "builds"), slotId)
-                }
+                val baseDir = resolveSlotDir(slotId)
                 val target = File(baseDir, relativePath)
                 val backupFile = File(File(baseDir, "_backups"), "$relativePath.bak")
                 if (!target.canonicalPath.startsWith(baseDir.canonicalPath + File.separator)) {
@@ -1751,6 +2416,8 @@ class MainActivity : BridgeActivity() {
                 }
                 val restored = backupFile.readText(Charsets.UTF_8)
                 target.writeText(restored, Charsets.UTF_8)
+                NativeProjectCompiler.recompileSingleFile(baseDir, relativePath, getSharedVendorCacheDir())
+                evictSlotRamCache(slotId)
                 JSONObject().apply {
                     put("ok", true)
                     put("content", restored)
@@ -1766,11 +2433,7 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun deleteBuildFile(slotId: String, relativePath: String): String {
             return try {
-                val baseDir = if (slotId == "official") {
-                    File(filesDir, "official_cache")
-                } else {
-                    File(File(filesDir, "builds"), slotId)
-                }
+                val baseDir = resolveSlotDir(slotId)
                 val target = File(baseDir, relativePath)
                 if (!target.canonicalPath.startsWith(baseDir.canonicalPath + File.separator)) {
                     throw SecurityException("Invalid path")
@@ -1972,6 +2635,7 @@ class MainActivity : BridgeActivity() {
             try {
                 val cfg = JSONObject(configJson)
                 currentPreset = cfg.optString("preset", "balanced")
+                currentPerfProfile = cfg.optString("perfProfile", "balanced")
                 currentUiScale = cfg.optString("uiScale", "1.0")
                 currentHaptics = cfg.optBoolean("haptics", true)
                 currentGamepad = cfg.optBoolean("gamepad", true)
@@ -1992,6 +2656,43 @@ class MainActivity : BridgeActivity() {
             } catch (_: Throwable) {
             }
 
+            recomputeResourceBudgets()
+            if (currentPerfProfile == "ram_saver" || totalSysRamMb <= 6144) {
+                evictOtherSlotsRamCache(slotId)
+            }
+
+            val slotDir = File(File(filesDir, "builds"), slotId)
+            val hasSourcesOnDisk = slotDir.exists() && (File(slotDir, "index.html").exists() || File(slotDir, "src").isDirectory)
+            val needsRecompile = hasSourcesOnDisk && !NativeProjectCompiler.isCompiled(slotDir)
+
+            ioScope.launch {
+                if (needsRecompile) {
+                    val prevRepo = NativeProjectCompiler.readManifest(slotDir)?.optString("repo", "") ?: ""
+                    NativeProjectCompiler.compileSlot(
+                        slotDir = slotDir,
+                        repoSlug = prevRepo,
+                        sharedVendorCacheDir = getSharedVendorCacheDir(),
+                        maxWorkers = preferredCompilerWorkers()
+                    ) { _, _, _ -> }
+                    evictSlotRamCache(slotId)
+                }
+                prewarmSlotIntoMemory(slotId)
+                if (needsRecompile) {
+                    mainHandler.post {
+                        if (isInGameMode && activeSlotId == slotId) {
+                            val targetUrl = if (NativeProjectCompiler.isCompiled(slotDir)) {
+                                "${BUILD_BASE_URL}${slotId}/${NativeProjectCompiler.getEntryRelativePath(slotDir)}"
+                            } else if (slotId == "official") {
+                                OFFICIAL_GAME_URL
+                            } else {
+                                "${BUILD_BASE_URL}${slotId}/index.html"
+                            }
+                            gameWebView.loadUrl(targetUrl)
+                        }
+                    }
+                }
+            }
+
             mainHandler.post {
                 activeSlotId = slotId
                 isInGameMode = true
@@ -1999,31 +2700,57 @@ class MainActivity : BridgeActivity() {
                 isIdeOverlayOpen = false
                 gameSessionStartMs = System.currentTimeMillis()
                 lastFps = 60
+                lastFrameTimeMs = 16
+                lastDynDprPct = 100
+                zeroFpsSinceMs = 0L
+                freezeAlertShown = false
+                lastDisplayedPillText = ""
                 crashBanner.visibility = View.GONE
                 hubWebView.visibility = View.GONE
+                hubWebView.onPause()
                 gameWebView.visibility = View.VISIBLE
                 gameWebView.onResume()
-                boosterPill.text = "⚡ 60 FPS"
+                updateWebViewResourceAllocation()
+                applyDisplayRefreshMode(desiredGameRefreshHz())
+                boosterPill.text = "60 FPS"
                 fixErrorPill.visibility = if (currentAdvancedMode) View.VISIBLE else View.GONE
                 boosterBar.alpha = 1f
                 boosterBar.visibility = View.VISIBLE
                 boosterBar.bringToFront()
                 scheduleHudAutoFade()
 
-                val targetUrl = if (slotId == "official") {
-                    OFFICIAL_GAME_URL
+                if (needsRecompile) {
+                    gameWebView.loadDataWithBaseURL(
+                        null,
+                        "<!DOCTYPE html><html><body style='margin:0;background:#0b0e14;color:#cbd5e1;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh'><div>Обновляем локальную сборку...</div></body></html>",
+                        "text/html",
+                        "utf-8",
+                        null
+                    )
                 } else {
-                    "${BUILD_BASE_URL}${slotId}/index.html"
+                    val targetUrl = if (NativeProjectCompiler.isCompiled(slotDir)) {
+                        val entryRel = NativeProjectCompiler.getEntryRelativePath(slotDir)
+                        "${BUILD_BASE_URL}${slotId}/$entryRel"
+                    } else if (slotId == "official") {
+                        OFFICIAL_GAME_URL
+                    } else {
+                        "${BUILD_BASE_URL}${slotId}/index.html"
+                    }
+                    gameWebView.loadUrl(targetUrl)
                 }
-                gameWebView.loadUrl(targetUrl)
             }
         }
 
         @JavascriptInterface
         fun clearOfficialCache(): String {
+            evictSlotRamCache("official")
             val cacheDir = File(filesDir, "official_cache")
-            val ok = if (cacheDir.exists()) cacheDir.deleteRecursively() else true
-            return JSONObject().apply { put("ok", ok) }.toString()
+            val nativeOfficialDir = File(File(filesDir, "builds"), "official")
+            val vendorCacheDir = getSharedVendorCacheDir()
+            val ok1 = if (cacheDir.exists()) cacheDir.deleteRecursively() else true
+            val ok2 = if (nativeOfficialDir.exists()) nativeOfficialDir.deleteRecursively() else true
+            val ok3 = if (vendorCacheDir.exists()) vendorCacheDir.deleteRecursively() else true
+            return JSONObject().apply { put("ok", ok1 && ok2 && ok3) }.toString()
         }
 
         @JavascriptInterface
@@ -2031,7 +2758,9 @@ class MainActivity : BridgeActivity() {
             mainHandler.post {
                 isBoosterOpen = false
                 isIdeOverlayOpen = true
+                hubWebView.onResume()
                 hubWebView.setBackgroundColor(Color.parseColor("#0F1114"))
+                updateWebViewResourceAllocation()
             }
         }
 
@@ -2039,6 +2768,10 @@ class MainActivity : BridgeActivity() {
         fun restartGame() {
             mainHandler.post {
                 if (isInGameMode) {
+                    zeroFpsSinceMs = 0L
+                    freezeAlertShown = false
+                    lastFps = 60
+                    lastDisplayedPillText = ""
                     closeBoosterOverlayInternal()
                     gameWebView.reload()
                 }
@@ -2057,6 +2790,11 @@ class MainActivity : BridgeActivity() {
 
         @JavascriptInterface
         fun clearRam(): String {
+            activeSlotId?.let { evictOtherSlotsRamCache(it) } ?: run {
+                ramAssetCache.evictAll()
+                ramCacheKeys.clear()
+            }
+            ramAssetCache.trimToSize((dynamicRamCacheMaxBytes / 2).coerceAtLeast(4 * 1024 * 1024))
             mainHandler.post {
                 gameWebView.clearCache(false)
                 System.gc()
@@ -2088,10 +2826,9 @@ class MainActivity : BridgeActivity() {
             val appUsedMb = ((runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L)).toInt()
             val totalSysMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
             val availSysMb = (memInfo.availMem / (1024L * 1024L)).toInt()
-
-            val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val tempDeci = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 320) ?: 320
-            val tempC = tempDeci / 10.0
+            val ramCacheMb = (ramAssetCache.size() / (1024L * 1024L)).toInt()
+            val ramBudgetMb = (dynamicRamCacheMaxBytes / (1024L * 1024L)).toInt()
+            val tempC = readBatteryTempCachedC()
 
             val sessionSec = if (gameSessionStartMs > 0L) {
                 ((System.currentTimeMillis() - gameSessionStartMs) / 1000L).toInt()
@@ -2103,8 +2840,15 @@ class MainActivity : BridgeActivity() {
                 put("frameMs", lastFrameTimeMs)
                 put("dynDprPct", lastDynDprPct)
                 put("appRamMb", appUsedMb)
+                put("ramCacheMb", ramCacheMb)
+                put("ramBudgetMb", ramBudgetMb)
                 put("sysAvailMb", availSysMb)
                 put("sysTotalMb", totalSysMb)
+                put("cpuCores", cpuCoreCount)
+                put("panelMaxHz", detectedRefreshRateHz)
+                put("activeRefreshHz", activeRefreshRateHz)
+                put("perfProfile", currentPerfProfile)
+                put("perfHintActive", perfHintActive)
                 put("batteryTempC", tempC)
                 put("sessionSec", sessionSec)
             }.toString()
@@ -2148,7 +2892,7 @@ class MainActivity : BridgeActivity() {
                     val html = String(indexBytes, Charsets.UTF_8)
 
                     val assetRegex = Regex("""(?:src|href)=["']([^"']+)["']""")
-                    val targets = mutableSetOf<String>()
+                    val targets = linkedSetOf<String>()
                     assetRegex.findAll(html).forEach { match ->
                         val ref = match.groupValues[1]
                         if (!ref.startsWith("http") && !ref.startsWith("data:") && !ref.startsWith("#")) {
@@ -2157,41 +2901,61 @@ class MainActivity : BridgeActivity() {
                     }
 
                     val allTargets = targets.toList()
-                    val downloaded = mutableSetOf<String>()
-                    var done = 0
+                    val downloaded = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+                    val done = AtomicInteger(0)
                     val total = (allTargets.size + 1).coerceAtLeast(1)
+                    val sem = Semaphore(6)
+                    val extraRegex = Regex("""["']([^"']+\.(?:js|mjs|glb|gltf|png|jpg|webp|svg|hdr|mp3|ogg|wav|wasm|json|css|woff2?|ttf))["']""")
 
-                    for (rel in allTargets) {
-                        if (!downloaded.add(rel)) continue
-                        val fullUrl = OFFICIAL_GAME_URL + rel
-                        val bytes = downloadBytes(fullUrl)
-                        if (bytes != null) {
-                            val outFile = File(cacheDir, rel)
-                            if (outFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
-                                outFile.parentFile?.mkdirs()
-                                outFile.writeBytes(bytes)
-                                if (rel.endsWith(".js") || rel.endsWith(".mjs") || rel.endsWith(".css")) {
-                                    val jsText = String(bytes, Charsets.UTF_8)
-                                    val extraRegex = Regex("""["']([^"']+\.(?:js|mjs|glb|gltf|png|jpg|webp|svg|hdr|mp3|ogg|wav|wasm|json|css|woff2?|ttf))["']""")
-                                    extraRegex.findAll(jsText).forEach { m ->
-                                        val sub = m.groupValues[1].trimStart('/', '.').trimStart('/')
-                                        if (!sub.startsWith("http") && sub.length < 120 && downloaded.add(sub)) {
-                                            downloadBytes(OFFICIAL_GAME_URL + sub)?.let { subBytes ->
-                                                val subFile = File(cacheDir, sub)
-                                                if (subFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
-                                                    subFile.parentFile?.mkdirs()
-                                                    subFile.writeBytes(subBytes)
+                    val subTargets = java.util.Collections.synchronizedSet(linkedSetOf<String>())
+                    allTargets.map { rel ->
+                        async {
+                            if (!downloaded.add(rel)) return@async
+                            sem.withPermit {
+                                val bytes = downloadBytes(OFFICIAL_GAME_URL + rel)
+                                if (bytes != null) {
+                                    val outFile = File(cacheDir, rel)
+                                    if (outFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
+                                        outFile.parentFile?.mkdirs()
+                                        outFile.writeBytes(bytes)
+                                        if (rel.endsWith(".js") || rel.endsWith(".mjs") || rel.endsWith(".css")) {
+                                            val jsText = String(bytes, Charsets.UTF_8)
+                                            extraRegex.findAll(jsText).forEach { m ->
+                                                val sub = m.groupValues[1].trimStart('/', '.').trimStart('/')
+                                                if (!sub.startsWith("http") && sub.length < 120) {
+                                                    subTargets.add(sub)
                                                 }
                                             }
                                         }
                                     }
                                 }
+                                val d = done.incrementAndGet()
+                                val pct = ((d * 80) / total).coerceIn(10, 82)
+                                evalHubJs("window.onOfficialCacheProgress && window.onOfficialCacheProgress($pct, ${JSONObject.quote(rel)})")
                             }
                         }
-                        done++
-                        val pct = ((done * 100) / total).coerceIn(10, 99)
-                        evalHubJs("window.onOfficialCacheProgress && window.onOfficialCacheProgress($pct, ${JSONObject.quote(rel)})")
-                    }
+                    }.awaitAll()
+
+                    val subList = subTargets.filter { downloaded.add(it) }
+                    val subDone = AtomicInteger(0)
+                    subList.map { sub ->
+                        async {
+                            sem.withPermit {
+                                downloadBytes(OFFICIAL_GAME_URL + sub)?.let { subBytes ->
+                                    val subFile = File(cacheDir, sub)
+                                    if (subFile.canonicalPath.startsWith(cacheDir.canonicalPath + File.separator)) {
+                                        subFile.parentFile?.mkdirs()
+                                        subFile.writeBytes(subBytes)
+                                    }
+                                }
+                                val sd = subDone.incrementAndGet()
+                                if (subList.isNotEmpty() && (sd % 3 == 0 || sd == subList.size)) {
+                                    val pct = 82 + (sd * 17 / subList.size)
+                                    evalHubJs("window.onOfficialCacheProgress && window.onOfficialCacheProgress(${pct.coerceIn(82, 99)}, ${JSONObject.quote(sub)})")
+                                }
+                            }
+                        }
+                    }.awaitAll()
 
                     val okObj = JSONObject().apply {
                         put("ok", true)
@@ -2211,7 +2975,7 @@ class MainActivity : BridgeActivity() {
 
         @JavascriptInterface
         fun downloadGithubRepo(repoSlugOrUrl: String, slotIdRaw: String) {
-            val slotId = if (slotIdRaw in listOf("slot_a", "slot_b", "slot_c")) slotIdRaw else "slot_a"
+            val slotId = if (slotIdRaw in listOf("official", "slot_a", "slot_b", "slot_c")) slotIdRaw else "slot_a"
             ioScope.launch {
                 val cleanSlug = repoSlugOrUrl.trim()
                     .replace(Regex("^https?://github\\.com/"), "")
@@ -2227,16 +2991,16 @@ class MainActivity : BridgeActivity() {
                     val startProg = JSONObject().apply {
                         put("slotId", slotId)
                         put("percent", 8)
-                        put("phase", "Подключение к GitHub ($slug)...")
+                        put("phase", "Быстрое подключение к GitHub CDN ($slug)...")
                         put("fileName", slug)
                         put("count", 0)
                     }
                     evalHubJs("window.onRepoDownloadProgress && window.onRepoDownloadProgress($startProg)")
 
                     val candidates = listOf(
-                        "https://api.github.com/repos/$slug/zipball",
                         "https://codeload.github.com/$slug/zip/refs/heads/main",
-                        "https://codeload.github.com/$slug/zip/refs/heads/master"
+                        "https://codeload.github.com/$slug/zip/refs/heads/master",
+                        "https://api.github.com/repos/$slug/zipball"
                     )
 
                     var openedConn: HttpURLConnection? = null
@@ -2257,6 +3021,13 @@ class MainActivity : BridgeActivity() {
                     val stream = openedStream ?: throw IllegalStateException(lastErr)
                     val buildsRoot = File(filesDir, "builds")
                     val slotDir = File(buildsRoot, slotId)
+                    val oldVendor = File(slotDir, "_compiled/vendor")
+                    val savedVendor = if (oldVendor.exists()) {
+                        File(buildsRoot, "${slotId}_vendor_keep_${System.nanoTime()}").also { tmp ->
+                            oldVendor.copyRecursively(tmp, overwrite = true)
+                        }
+                    } else null
+                    evictSlotRamCache(slotId)
                     if (slotDir.exists()) slotDir.deleteRecursively()
                     slotDir.mkdirs()
 
@@ -2264,8 +3035,8 @@ class MainActivity : BridgeActivity() {
                     val buffer = ByteArray(ZIP_BUFFER_SIZE)
                     val dlProg = JSONObject().apply {
                         put("slotId", slotId)
-                        put("percent", 20)
-                        put("phase", "Скачивание и распаковка архива...")
+                        put("percent", 16)
+                        put("phase", "Скачивание архива с GitHub...")
                         put("fileName", "$slug.zip")
                         put("count", 0)
                     }
@@ -2296,13 +3067,13 @@ class MainActivity : BridgeActivity() {
                                             bos.flush()
                                         }
                                         fileCount++
-                                        if (fileCount <= 10 || fileCount % 4 == 0) {
-                                            val pct = (22 + (fileCount * 2).coerceAtMost(72)).coerceIn(22, 95)
+                                        if (fileCount <= 8 || fileCount % 6 == 0) {
+                                            val pct = (18 + (fileCount * 36 / 35).coerceAtMost(34)).coerceIn(18, 52)
                                             val shortName = name.substringAfter('/')
                                             val prog = JSONObject().apply {
                                                 put("slotId", slotId)
                                                 put("percent", pct)
-                                                put("phase", "Распаковка файлов ($fileCount)...")
+                                                put("phase", "Распаковка ($fileCount ф.)...")
                                                 put("fileName", shortName)
                                                 put("count", fileCount)
                                             }
@@ -2319,14 +3090,38 @@ class MainActivity : BridgeActivity() {
                     }
 
                     if (fileCount == 0) {
+                        savedVendor?.deleteRecursively()
                         slotDir.deleteRecursively()
                         throw IllegalStateException("Репозиторий пуст или архив повреждён")
                     }
 
                     unwrapSingleTopFolder(slotDir)
+                    if (savedVendor != null && savedVendor.exists()) {
+                        val targetVendor = File(slotDir, "_compiled/vendor")
+                        targetVendor.mkdirs()
+                        savedVendor.copyRecursively(targetVendor, overwrite = true)
+                        savedVendor.deleteRecursively()
+                    }
+
+                    val compileRes = NativeProjectCompiler.compileSlot(
+                        slotDir = slotDir,
+                        repoSlug = slug,
+                        sharedVendorCacheDir = getSharedVendorCacheDir(),
+                        maxWorkers = preferredCompilerWorkers()
+                    ) { pct, phase, fileName ->
+                        val prog = JSONObject().apply {
+                            put("slotId", slotId)
+                            put("percent", pct)
+                            put("phase", phase)
+                            put("fileName", fileName)
+                            put("count", fileCount)
+                        }
+                        evalHubJs("window.onRepoDownloadProgress && window.onRepoDownloadProgress($prog)")
+                    }
+
+                    val prewarmed = if (compileRes.ok) prewarmSlotIntoMemory(slotId) else 0
                     val totalSize = computeDirSize(slotDir)
                     val actualCount = countFiles(slotDir)
-                    val rawSources = detectRawSources(slotDir)
 
                     val okObj = JSONObject().apply {
                         put("ok", true)
@@ -2334,8 +3129,15 @@ class MainActivity : BridgeActivity() {
                         put("repo", slug)
                         put("fileCount", actualCount)
                         put("sizeBytes", totalSize)
-                        put("hasIndexHtml", File(slotDir, "index.html").exists())
-                        put("isRepoSource", rawSources.first)
+                        put("hasIndexHtml", File(slotDir, "index.html").exists() || compileRes.ok)
+                        put("isCompiled", compileRes.ok)
+                        put("compiledJsCount", compileRes.compiledJsCount)
+                        put("vendorCount", compileRes.vendorCount)
+                        put("compileTimeMs", compileRes.compileTimeMs)
+                        put("preloadedCount", compileRes.preloadedCount)
+                        put("ramPrewarmed", prewarmed)
+                        put("compiledSummary", compileRes.summary)
+                        put("isRepoSource", false)
                     }
                     evalHubJs("window.onRepoDownloadComplete && window.onRepoDownloadComplete($okObj)")
                 } catch (t: Throwable) {
@@ -2353,8 +3155,9 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun httpPost(reqId: String, urlStr: String, headersJson: String, bodyStr: String) {
             ioScope.launch {
+                var conn: HttpURLConnection? = null
                 try {
-                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                         requestMethod = "POST"
                         connectTimeout = 20000
                         readTimeout = 90000
@@ -2387,6 +3190,8 @@ class MainActivity : BridgeActivity() {
                         put("error", t.message ?: "Network error")
                     }
                     evalHubJs("window.onNativeHttpResult && window.onNativeHttpResult($payload)")
+                } finally {
+                    try { conn?.disconnect() } catch (_: Throwable) {}
                 }
             }
         }
@@ -2394,8 +3199,9 @@ class MainActivity : BridgeActivity() {
         @JavascriptInterface
         fun httpGet(reqId: String, urlStr: String, headersJson: String) {
             ioScope.launch {
+                var conn: HttpURLConnection? = null
                 try {
-                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 15000
                         readTimeout = 30000
@@ -2422,6 +3228,8 @@ class MainActivity : BridgeActivity() {
                         put("error", t.message ?: "Network error")
                     }
                     evalHubJs("window.onNativeHttpResult && window.onNativeHttpResult($payload)")
+                } finally {
+                    try { conn?.disconnect() } catch (_: Throwable) {}
                 }
             }
         }
@@ -2459,8 +3267,9 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun downloadBytes(urlStr: String): ByteArray? {
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8000
                 readTimeout = 12000
                 requestMethod = "GET"
@@ -2470,6 +3279,8 @@ class MainActivity : BridgeActivity() {
             } else null
         } catch (_: Throwable) {
             null
+        } finally {
+            try { conn?.disconnect() } catch (_: Throwable) {}
         }
     }
 
