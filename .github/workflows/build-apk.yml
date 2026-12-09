@@ -70,6 +70,7 @@ jobs:
           rm -f android/app/src/main/java/com/cowball/gamehub/MainActivity.java
           mkdir -p android/app/src/main/java/com/cowball/gamehub
           cp android_src/MainActivity.kt android/app/src/main/java/com/cowball/gamehub/MainActivity.kt
+          cp android_src/NativeProjectCompiler.kt android/app/src/main/java/com/cowball/gamehub/NativeProjectCompiler.kt
           mkdir -p android/app/src/main/res/drawable
           cp android_src/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable/ic_launcher_background.xml
           cp android_src/res/drawable/ic_launcher_foreground.xml android/app/src/main/res/drawable/ic_launcher_foreground.xml

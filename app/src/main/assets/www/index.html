@@ -728,8 +728,17 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.25);
     }
 
+    .m3-overline,
+    .setting-label,
+    .m3-preset-card strong,
+    .inline-ico-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .m3-preset-card strong {
-      display: block;
+      display: flex;
       font-family: var(--font-display);
       font-size: 13px;
       font-weight: 600;
@@ -756,11 +765,27 @@
       transition: transform 0.25s var(--spring-expressive), background 0.2s ease, border-color 0.2s ease;
     }
 
+    .preset-check svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
     .m3-preset-card.active .preset-check {
       background: var(--md-primary);
       border-color: var(--md-primary);
       color: var(--md-on-primary);
       transform: scale(1.08);
+    }
+
+    .m3-preset-card.active .preset-check svg {
+      opacity: 1;
     }
 
     .quick-stats-grid {
@@ -815,6 +840,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 5px;
       gap: 4px;
       white-space: nowrap;
       transition: background 0.22s var(--spring-smooth), color 0.18s ease, transform 0.2s var(--spring-expressive), box-shadow 0.22s ease;
@@ -901,13 +927,17 @@
     }
 
     .m3-switch input:checked + .m3-switch-track:before {
-      content: "✓";
+      content: "";
       width: 22px;
       height: 22px;
       left: 4px;
       top: 2.5px;
       transform: translateX(20px);
-      background: var(--md-on-primary);
+      background-color: var(--md-on-primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D1017' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='5 13 10 18 19 7'/%3E%3C/svg%3E");
+      background-size: 13px 13px;
+      background-position: center;
+      background-repeat: no-repeat;
     }
 
     /* Android 17 Expressive Tactile Buttons */
@@ -969,6 +999,38 @@
       padding: 0 12px;
       font-size: 11.5px;
     }
+
+    .m3-ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: inline-block;
+      vertical-align: -2px;
+    }
+
+    .m3-ico-sm {
+      width: 13px;
+      height: 13px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--md-primary);
+    }
+    .status-dot.ok { background: var(--md-primary); }
+    .status-dot.err { background: #E5484D; }
+    .status-dot.warn { background: #E5A93C; }
+    .status-dot.info { background: #4F9DFF; }
+    .status-dot.muted { background: var(--md-on-surface-variant); opacity: 0.45; }
 
     .ripple-el {
       position: absolute;
@@ -1829,7 +1891,10 @@
       left: 50%;
       transform: translateX(-50%) translateY(84px);
       z-index: 200;
-      padding: 11px 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
       border-radius: var(--md-shape-full);
       background: rgba(242, 245, 250, 0.96);
       color: #0D1017;
@@ -1846,6 +1911,48 @@
   </style>
 </head>
 <body>
+
+  <!-- Crisp Vector Icon Sprite (Material / Lucide Style) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+    <symbol id="ico-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="ico-upload" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="ico-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></symbol>
+    <symbol id="ico-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="ico-storage" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h10l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></symbol>
+    <symbol id="ico-gamepad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ico-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M6 10v4"/></symbol>
+    <symbol id="ico-bolt" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/></symbol>
+    <symbol id="ico-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></symbol>
+    <symbol id="ico-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ico-volume-on" viewBox="0 0 24 24"><polygon points="4 9 9 9 14 5 14 19 9 15 4 15"/><path d="M18 8.5a5 5 0 0 1 0 7"/></symbol>
+    <symbol id="ico-volume-off" viewBox="0 0 24 24"><polygon points="4 9 9 9 14 5 14 19 9 15 4 15"/><path d="M17 9l4 6M21 9l-4 6"/></symbol>
+    <symbol id="ico-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="ico-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="ico-hammer" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="ico-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="ico-sparkle" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></symbol>
+    <symbol id="ico-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 10 10 13 7 16"/><line x1="12" y1="16" x2="17" y2="16"/></symbol>
+    <symbol id="ico-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5-3h4a1 1 0 0 1 1 1v2H9V4a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="ico-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24"><polyline points="5 12 10 17 19 7"/></symbol>
+    <symbol id="ico-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="ico-paste" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V2h6v2"/></symbol>
+    <symbol id="ico-plug" viewBox="0 0 24 24"><path d="M12 22v-5m-4-5v3a4 4 0 0 0 8 0v-3M8 12h8M9 6v6M15 6v6"/></symbol>
+    <symbol id="ico-shield" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></symbol>
+    <symbol id="ico-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="ico-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="ico-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 8.2L12 13l8.7-4.8M12 22V13"/></symbol>
+    <symbol id="ico-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></symbol>
+    <symbol id="ico-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></symbol>
+    <symbol id="ico-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="ico-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  </svg>
 
   <!-- Subtle Neutral Stadium Backdrop -->
   <div id="pitch-bg">
@@ -1918,12 +2025,12 @@
         <div class="topbar-left">
           <h1 class="topbar-title">Cowball</h1>
           <span class="m3-assist-chip" id="gpu-cap-chip">60 Hz • Готово</span>
-          <span class="m3-assist-chip dev-only" id="hub-storage-chip" title="Занято слотами">💾 0 B</span>
+          <span class="m3-assist-chip dev-only" id="hub-storage-chip" title="Занято слотами"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-storage"></use></svg><span id="hub-storage-val">0 B</span></span>
         </div>
 
         <div class="topbar-right">
-          <button class="m3-btn m3-btn-filled m3-btn-sm" id="return-match-btn" style="display:none;" onclick="returnToPausedMatch()">▶ В матч</button>
-          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openScreenshotsModal()" title="Галерея скриншотов">🖼️ Снимки</button>
+          <button class="m3-btn m3-btn-filled m3-btn-sm" id="return-match-btn" style="display:none;" onclick="returnToPausedMatch()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-play"></use></svg> В матч</button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openScreenshotsModal()" title="Галерея скриншотов"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-image"></use></svg> Снимки</button>
           <div class="gh-chip dev-only" onclick="openGithubModal()" title="История обновлений GitHub">
             <span class="gh-dot"></span>
             <span class="gh-text" id="gh-latest-label">GitHub: проверка...</span>
@@ -1965,8 +2072,8 @@
             </div>
 
             <div class="slot-actions">
-              <button class="m3-btn m3-btn-filled hero-play-btn" id="official-play-btn" style="flex:1;" onclick="launchOrCompileOfficial()">▶ Скачать и играть</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" id="official-rebuild-btn" onclick="downloadAndCompileOfficial(false)"><span class="simple-only">↻ Обновить</span><span class="dev-only">↻ Собрать</span></button>
+              <button class="m3-btn m3-btn-filled hero-play-btn" id="official-play-btn" style="flex:1;" onclick="launchOrCompileOfficial()"><svg class="m3-ico" aria-hidden="true"><use href="#ico-download"></use></svg> Скачать и играть</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" id="official-rebuild-btn" onclick="downloadAndCompileOfficial(false)"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-refresh"></use></svg><span class="simple-only">Обновить</span><span class="dev-only">Собрать</span></button>
               <button class="m3-btn m3-btn-outlined m3-btn-sm dev-only" onclick="openSlotInIde('official')">Код</button>
             </div>
           </div>
@@ -1977,34 +2084,34 @@
         </div>
 
         <aside class="m3-card tuner-panel">
-          <h2 class="m3-overline"><span class="simple-only">🎮 Режим игры</span><span class="dev-only">⚡ Быстрый профиль</span></h2>
+          <h2 class="m3-overline"><span class="simple-only inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-gamepad"></use></svg> Режим игры</span><span class="dev-only inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-bolt"></use></svg> Быстрый профиль</span></h2>
 
           <div class="preset-stack">
             <button class="m3-preset-card" data-preset="eco" onclick="setPreset('eco')">
               <div>
-                <strong>🔋 Экономия заряда</strong>
+                <strong><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-battery"></use></svg> Экономия заряда</strong>
                 <span>Меньше нагрев, дольше работает батарея</span>
               </div>
-              <span class="preset-check"></span>
+              <span class="preset-check"><svg aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg></span>
             </button>
             <button class="m3-preset-card active" data-preset="balanced" onclick="setPreset('balanced')">
               <div>
-                <strong>⚖️ Обычный (Баланс)</strong>
+                <strong><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-sliders"></use></svg> Обычный (Баланс)</strong>
                 <span>Стабильные 60 FPS без перегрева</span>
               </div>
-              <span class="preset-check">✓</span>
+              <span class="preset-check"><svg aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg></span>
             </button>
             <button class="m3-preset-card" data-preset="ultra" onclick="setPreset('ultra')">
               <div>
-                <strong>🚀 Максимум графики</strong>
+                <strong><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-bolt"></use></svg> Максимум графики</strong>
                 <span>Чёткая картинка и до 120 FPS</span>
               </div>
-              <span class="preset-check"></span>
+              <span class="preset-check"><svg aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg></span>
             </button>
           </div>
 
           <div class="setting-block">
-            <span class="setting-label"><span class="simple-only">🎨 Картинка</span><span class="dev-only">🎨 Цветокоррекция WebGL2</span></span>
+            <span class="setting-label"><span class="simple-only inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-palette"></use></svg> Картинка</span><span class="dev-only inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-palette"></use></svg> Цветокоррекция WebGL2</span></span>
             <div class="m3-segmented">
               <button class="m3-seg-btn active" data-gfxfilter="standard" onclick="setGfxFilter('standard')">Стандарт</button>
               <button class="m3-seg-btn" data-gfxfilter="vibrant" onclick="setGfxFilter('vibrant')">Яркая</button>
@@ -2016,7 +2123,7 @@
 
           <label class="m3-switch-row simple-only">
             <div>
-              <div>🔊 Звук в игре</div>
+              <div class="inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-volume-on"></use></svg> Звук в игре</div>
               <div class="m3-switch-desc">Звук трибун, свистка и ударов</div>
             </div>
             <span class="m3-switch">
@@ -2032,7 +2139,7 @@
             <div class="quick-stat-box"><span>Звук • HUD</span><strong id="hub-stat-audio">Вкл • 100%</strong></div>
           </div>
 
-          <button class="m3-btn m3-btn-tonal" style="width:100%;margin-top:auto;" onclick="switchTab('settings')"><span class="simple-only">⚙️ Все настройки →</span><span class="dev-only">⚙️ Все настройки и графика →</span></button>
+          <button class="m3-btn m3-btn-tonal" style="width:100%;margin-top:auto;" onclick="switchTab('settings')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-settings"></use></svg><span class="simple-only">Все настройки</span><span class="dev-only">Все настройки и графика</span></button>
         </aside>
       </section>
 
@@ -2040,11 +2147,11 @@
       <section id="tab-ide" class="tab-page">
         <aside class="m3-card ide-files-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-            <span class="m3-overline">📂 Проект</span>
+            <span class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-folder"></use></svg> Проект</span>
             <div style="display:flex;align-items:center;gap:4px;">
               <span id="ide-file-count" style="font-size:10px;color:var(--md-on-surface-variant);font-weight:700;">0 ф.</span>
               <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="promptNewFile()" title="Создать файл">+ Файл</button>
-              <button class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="exportSlot(state.ideSlot)" title="Экспорт слота в ZIP">📤</button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="exportSlot(state.ideSlot)" title="Экспорт слота в ZIP" aria-label="Экспорт ZIP"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-upload"></use></svg></button>
             </div>
           </div>
           <select class="m3-select" id="ide-slot-select" onchange="loadSlotFiles(this.value)">
@@ -2056,7 +2163,7 @@
 
           <div class="repo-pull-box">
             <input class="m3-input" id="ide-repo-input" value="toniov2/cowball" placeholder="owner/repo" style="padding:5px 8px;font-size:11px;" />
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" style="width:100%;" onclick="downloadGithubRepoFromIde()">📥 Скачать файлы репо</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" style="width:100%;" onclick="downloadGithubRepoFromIde()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg> Скачать файлы репо</button>
             <div class="m3-progress-wrap" id="ide-repo-prog-wrap">
               <div class="m3-linear-track"><div class="m3-linear-indicator" id="ide-repo-prog-fill"></div></div>
               <div class="m3-progress-text" id="ide-repo-prog-label">Загрузка репозитория...</div>
@@ -2077,15 +2184,15 @@
             <div style="flex:1;"></div>
             <input class="m3-input" id="ide-search-input" placeholder="В файле..." style="width:92px;padding:5px 8px;font-size:11px;" onkeydown="if(event.key==='Enter') findInCode()" />
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="findInCode()" title="Найти в файле">Найти</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGlobalSearch()" title="Поиск по всем файлам проекта">🔎 Проект</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGlobalSearch()" title="Поиск по всем файлам проекта"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-search"></use></svg> Проект</button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="formatJsonCode()" title="Форматировать JSON">{ }</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorUndo()" title="Отменить">↩</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorRedo()" title="Повторить">↪</button>
-            <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()">💾 Сохр.</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileCurrentSlot()" title="Перекомпилировать слот на устройстве">🔨 Собрать</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorUndo()" title="Отменить" aria-label="Отменить"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-undo"></use></svg></button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="editorRedo()" title="Повторить" aria-label="Повторить"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-redo"></use></svg></button>
+            <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="saveCurrentFile()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-storage"></use></svg> Сохр.</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileCurrentSlot()" title="Перекомпилировать слот на устройстве"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-hammer"></use></svg> Собрать</button>
             <button class="m3-btn m3-btn-warn m3-btn-sm" onclick="restoreCurrentBackup()" title="Откат к резервной копии">Бэкап</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runCurrentSlotTest()">▶ Тест</button>
-            <button class="m3-btn m3-btn-outlined m3-btn-sm" id="btn-ide-zen" onclick="toggleIdeZen()" title="Полноэкранный режим кода">⛶</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runCurrentSlotTest()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-play"></use></svg> Тест</button>
+            <button class="m3-btn m3-btn-outlined m3-btn-sm" id="btn-ide-zen" onclick="toggleIdeZen()" title="Полноэкранный режим кода" aria-label="На весь экран"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-expand"></use></svg></button>
           </div>
 
           <div class="symbol-bar">
@@ -2113,16 +2220,16 @@
 
         <div class="m3-card ide-ai-card">
           <div class="m3-segmented">
-            <button class="m3-seg-btn active" id="subtab-ai-btn" onclick="switchIdeRightTab('ai')">✨ AI-Агент</button>
-            <button class="m3-seg-btn" id="subtab-console-btn" onclick="switchIdeRightTab('console')">📟 Консоль (<span id="log-count">0</span>)</button>
+            <button class="m3-seg-btn active" id="subtab-ai-btn" onclick="switchIdeRightTab('ai')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-sparkle"></use></svg> AI-Агент</button>
+            <button class="m3-seg-btn" id="subtab-console-btn" onclick="switchIdeRightTab('console')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-terminal"></use></svg> Консоль (<span id="log-count">0</span>)</button>
           </div>
 
           <div id="pane-ai" style="display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;">
             <div class="ai-quick-row">
-              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="runAiAutoFix()">🛠️ Фикс проекта</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runProjectAudit()">🔍 Аудит кода</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="downloadGithubRepoFromIde('slot_a')" title="Скачать все файлы toniov2/cowball с GitHub">📥 Репо</button>
-              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearAiChat()" title="Очистить историю чата">🧹</button>
+              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="runAiAutoFix()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-hammer"></use></svg> Фикс проекта</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="runProjectAudit()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-search"></use></svg> Аудит кода</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="downloadGithubRepoFromIde('slot_a')" title="Скачать все файлы toniov2/cowball с GitHub"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg> Репо</button>
+              <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearAiChat()" title="Очистить историю чата" aria-label="Очистить чат"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg></button>
             </div>
 
             <div class="ai-live-banner" id="ai-live-status">
@@ -2133,7 +2240,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;">
                   <span class="ai-live-timer" id="ai-live-timer">0.0s</span>
-                  <button class="m3-btn m3-btn-danger m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="cancelAiRequest()">⏹</button>
+                  <button class="m3-btn m3-btn-danger m3-btn-sm" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="cancelAiRequest()" aria-label="Остановить"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-stop"></use></svg></button>
                 </div>
               </div>
               <div class="ai-shimmer-track"><div class="ai-shimmer-bar"></div></div>
@@ -2143,7 +2250,7 @@
             <div class="ai-chat-feed" id="ai-chat-feed">
               <div class="ai-msg assistant">
                 <div class="ai-msg-meta"><span>AI-Архитектор Cowball</span><span>Мультифайл</span></div>
-                <div>Я анализирую <b>все файлы проекта</b> (<code>.ts</code>, <code>.js</code>, <code>.html</code>, <code>.css</code>, шейдеры) — не только <code>index.html</code>. Нажмите <b>«📥 Репо»</b> чтобы скачать исходники <code>toniov2/cowball</code> с GitHub, затем <b>«🛠️ Фикс проекта»</b>, <b>«🔍 Аудит кода»</b> или задайте любой вопрос ниже.</div>
+                <div>Я анализирую <b>все файлы проекта</b> (<code>.ts</code>, <code>.js</code>, <code>.html</code>, <code>.css</code>, шейдеры) — не только <code>index.html</code>. Нажмите <b>«Репо»</b> чтобы скачать исходники <code>toniov2/cowball</code> с GitHub, затем <b>«Фикс проекта»</b>, <b>«Аудит кода»</b> или задайте любой вопрос ниже.</div>
               </div>
             </div>
 
@@ -2151,8 +2258,8 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                 <strong style="font-size:11px;color:var(--md-primary);" id="ai-patch-summary">Патчи по файлам (0)</strong>
                 <div style="display:flex;gap:5px;">
-                  <button class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(false)">✅ Применить</button>
-                  <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(true)">▶ И тест</button>
+                  <button class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(false)"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-check"></use></svg> Применить</button>
+                  <button class="m3-btn m3-btn-tonal m3-btn-sm" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="applyMultiFilePatches(true)"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-play"></use></svg> И тест</button>
                 </div>
               </div>
               <div class="ai-patch-list" id="ai-patch-list"></div>
@@ -2174,14 +2281,14 @@
               <button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="clearConsoleLogs()">Очист.</button>
             </div>
             <div class="eval-chips">
-              <button class="sym-btn" onclick="evalPresetJs('canvas')">🎨 Canvas/WebGL</button>
-              <button class="sym-btn" onclick="evalPresetJs('memory')">🧠 JS Memory</button>
-              <button class="sym-btn" onclick="evalPresetJs('dom')">🌐 URL & DOM</button>
+              <button class="sym-btn inline-ico-row" onclick="evalPresetJs('canvas')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-palette"></use></svg> Canvas/WebGL</button>
+              <button class="sym-btn inline-ico-row" onclick="evalPresetJs('memory')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-chip"></use></svg> JS Memory</button>
+              <button class="sym-btn inline-ico-row" onclick="evalPresetJs('dom')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-globe"></use></svg> URL &amp; DOM</button>
             </div>
             <div class="console-feed" id="console-feed"></div>
             <div class="eval-bar">
               <input class="m3-input" id="console-eval-input" placeholder="> Выражение JS в игре (live eval)..." style="flex:1;font-family:monospace;font-size:11px;padding:6px 9px;" onkeydown="if(event.key==='Enter') evalGameJs()" />
-              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="evalGameJs()">▶ Eval</button>
+              <button class="m3-btn m3-btn-filled m3-btn-sm" onclick="evalGameJs()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-play"></use></svg> Eval</button>
             </div>
           </div>
         </div>
@@ -2192,7 +2299,7 @@
         <div class="settings-grid">
           <!-- Column 1: Graphics & Audio -->
           <div class="m3-card settings-col">
-            <h2 class="m3-overline">🎮 Графика и звук</h2>
+            <h2 class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-palette"></use></svg> Графика и звук</h2>
 
             <div class="setting-block">
               <span class="setting-label">Качество графики</span>
@@ -2206,10 +2313,10 @@
             <div class="setting-block">
               <span class="setting-label">Баланс CPU • RAM • GPU</span>
               <div class="m3-segmented">
-                <button class="m3-seg-btn active" data-perfprofile="balanced" onclick="setPerfProfile('balanced')">⚖️ Баланс</button>
-                <button class="m3-seg-btn" data-perfprofile="gpu" onclick="setPerfProfile('gpu')">🎨 GPU+</button>
-                <button class="m3-seg-btn" data-perfprofile="cpu" onclick="setPerfProfile('cpu')">⚡ CPU+</button>
-                <button class="m3-seg-btn" data-perfprofile="ram_saver" onclick="setPerfProfile('ram_saver')">🧹 RAM</button>
+                <button class="m3-seg-btn active" data-perfprofile="balanced" onclick="setPerfProfile('balanced')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-sliders"></use></svg> Баланс</button>
+                <button class="m3-seg-btn" data-perfprofile="gpu" onclick="setPerfProfile('gpu')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-palette"></use></svg> GPU+</button>
+                <button class="m3-seg-btn" data-perfprofile="cpu" onclick="setPerfProfile('cpu')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-bolt"></use></svg> CPU+</button>
+                <button class="m3-seg-btn" data-perfprofile="ram_saver" onclick="setPerfProfile('ram_saver')"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-chip"></use></svg> RAM</button>
               </div>
             </div>
 
@@ -2313,7 +2420,7 @@
 
           <!-- Column 2: Controls, Theme & Mode -->
           <div class="m3-card settings-col">
-            <h2 class="m3-overline">🕹️ Управление и вид</h2>
+            <h2 class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-gamepad"></use></svg> Управление и вид</h2>
 
             <div class="setting-block">
               <span class="setting-label">Размер кнопок в игре</span>
@@ -2347,7 +2454,7 @@
 
             <div class="m3-switch-row">
               <div style="display:flex;align-items:center;gap:8px;flex:1;">
-                <span>🎮 Геймпад</span>
+                <span class="inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-gamepad"></use></svg> Геймпад</span>
                 <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="openGamepadTester()">Проверить</button>
               </div>
               <span class="m3-switch">
@@ -2391,7 +2498,7 @@
 
             <label class="m3-switch-row" style="border-color:var(--md-outline);">
               <div>
-                <div>🛠️ Режим разработчика</div>
+                <div class="inline-ico-row"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-hammer"></use></svg> Режим разработчика</div>
                 <div class="m3-switch-desc">Открывает IDE, ZIP-слоты, AI-отладчик и профи-настройки</div>
               </div>
               <span class="m3-switch">
@@ -2401,14 +2508,14 @@
             </label>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="flex:1;" onclick="clearOfficialCacheBtn()">🧹 Очистить кэш</button>
-              <button class="m3-btn m3-btn-danger m3-btn-sm" style="flex:1;" onclick="resetAllSettings()">🔄 Сбросить</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" style="flex:1;" onclick="clearOfficialCacheBtn()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg> Очистить кэш</button>
+              <button class="m3-btn m3-btn-danger m3-btn-sm" style="flex:1;" onclick="resetAllSettings()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-refresh"></use></svg> Сбросить</button>
             </div>
           </div>
 
           <!-- Column 3: Developer IDE & System -->
           <div class="m3-card settings-col dev-only">
-            <h2 class="m3-overline">💻 IDE, AI и Система</h2>
+            <h2 class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-terminal"></use></svg> IDE, AI и Система</h2>
 
             <div class="setting-block">
               <span class="setting-label">Размер шрифта в IDE</span>
@@ -2462,7 +2569,7 @@
       <!-- TAB 4: AI & API SETTINGS -->
       <section id="tab-ai" class="tab-page">
         <div class="m3-card ai-config-card">
-          <h2 class="m3-overline">🤖 Провайдер и API-ключ</h2>
+          <h2 class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-sparkle"></use></svg> Провайдер и API-ключ</h2>
 
           <div class="provider-grid">
             <button class="provider-btn active" data-provider="gemini" onclick="selectAiProvider('gemini')">
@@ -2492,15 +2599,15 @@
             <label style="font-size:11.5px;color:var(--md-on-surface-variant);display:block;margin-bottom:4px;">API-ключ (или GEMINI_API_KEY из Secrets)</label>
             <div style="display:flex;gap:8px;">
               <input class="m3-input" type="password" id="ai-api-key" placeholder="Вставьте ваш API-ключ..." onchange="saveAiConfig()" />
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="pasteApiKey()">📋 Вставить</button>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="toggleKeyVisibility()">👁️</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="pasteApiKey()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-paste"></use></svg> Вставить</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="toggleKeyVisibility()" aria-label="Показать или скрыть ключ"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-eye"></use></svg></button>
             </div>
           </div>
 
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
               <label style="font-size:11.5px;color:var(--md-on-surface-variant);">Модель AI (актуальные + загрузка с API)</label>
-              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="fetchProviderModels()" id="btn-fetch-models">🔄 Загрузить с API</button>
+              <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="fetchProviderModels()" id="btn-fetch-models"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-refresh"></use></svg> Загрузить с API</button>
             </div>
             <div style="display:flex;gap:8px;margin-bottom:7px;">
               <select class="m3-select" id="ai-model-select" style="flex:1;" onchange="onSelectModelFromDropdown(this.value)"></select>
@@ -2510,15 +2617,15 @@
           </div>
 
           <div style="display:flex;align-items:center;gap:10px;margin-top:2px;">
-            <button class="m3-btn m3-btn-filled" onclick="testAiConnection()">🔌 Проверить API</button>
+            <button class="m3-btn m3-btn-filled" onclick="testAiConnection()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-plug"></use></svg> Проверить API</button>
             <span id="ai-ping-status" style="font-size:12px;color:var(--md-on-surface-variant);">Ожидает проверки</span>
           </div>
         </div>
 
         <div class="m3-card ai-info-card">
-          <h2 class="m3-overline">🛡️ Нативный AI-Авторемонт</h2>
+          <h2 class="m3-overline"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-shield"></use></svg> Нативный AI-Авторемонт</h2>
           <div style="font-size:12.5px;line-height:1.55;color:var(--md-on-surface-variant);">
-            <p style="margin-top:0;">• Кнопка <b style="color:var(--md-on-surface);">«🛠️ Фикс»</b> прямо поверх игры захватывает URL, скрипты, HTML и ошибки консоли для мгновенного разбора.</p>
+            <p style="margin-top:0;">• Кнопка <b style="color:var(--md-on-surface);">«Фикс»</b> прямо поверх игры захватывает URL, скрипты, HTML и ошибки консоли для мгновенного разбора.</p>
             <p>• Перехватчик отслеживает <b style="color:var(--md-on-surface);">window.onerror</b>, <b style="color:var(--md-on-surface);">unhandledrejection</b>, <b style="color:var(--md-on-surface);">console.error</b> и шейдеры WebGL.</p>
             <p>• Авторизация Gemini поддерживает заголовок <b style="color:var(--md-on-surface);">x-goog-api-key</b> и автоподстановку из AI Studio Secrets.</p>
           </div>
@@ -2532,10 +2639,10 @@
     <div class="booster-dialog">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <strong style="font-family:var(--font-display);font-size:17px;letter-spacing:0.2px;color:var(--md-on-surface);"><span class="simple-only">⏸️ ПАУЗА МАТЧА</span><span class="dev-only">⚡ COWBALL GAME BOOSTER</span></strong>
+          <strong style="font-family:var(--font-display);font-size:17px;letter-spacing:0.2px;color:var(--md-on-surface);"><span class="simple-only inline-ico-row"><svg class="m3-ico" aria-hidden="true"><use href="#ico-pause"></use></svg> ПАУЗА МАТЧА</span><span class="dev-only inline-ico-row"><svg class="m3-ico" aria-hidden="true"><use href="#ico-bolt"></use></svg> COWBALL GAME BOOSTER</span></strong>
           <div style="font-size:11.5px;color:var(--md-on-surface-variant);" id="booster-slot-label">Активный матч</div>
         </div>
-        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeBooster()">✕ В игру</button>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeBooster()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg> В игру</button>
       </div>
 
       <div class="telemetry-grid">
@@ -2571,20 +2678,20 @@
       </div>
 
       <div class="booster-actions">
-        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterClearRam()">🧹 Очистить RAM</button>
-        <button class="m3-btn m3-btn-tonal" id="booster-perf-btn" onclick="boosterCyclePerfProfile()">⚖️ Режим: Баланс</button>
-        <button class="m3-btn m3-btn-tonal" onclick="boosterScreenshot()">📸 Скриншот</button>
-        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterRunCheckAndShot()">🧪 Тест + Снимок</button>
-        <button class="m3-btn m3-btn-tonal" id="booster-gfx-btn" onclick="boosterCycleGfx()">🎨 Графика: Стандарт</button>
-        <button class="m3-btn m3-btn-tonal dev-only" id="booster-dynres-btn" onclick="boosterToggleDynRes()">📐 Auto-DPR: Вкл</button>
-        <button class="m3-btn m3-btn-tonal" id="booster-mute-btn" onclick="boosterToggleMute()">🔊 Звук: Вкл</button>
-        <button class="m3-btn m3-btn-tonal" onclick="openScreenshotsModal()">🖼️ Галерея</button>
-        <button class="m3-btn m3-btn-filled dev-only" onclick="boosterOpenIde()">💻 Консоль и AI</button>
-        <button class="m3-btn m3-btn-outlined" onclick="boosterRestart()">↻ Перезапуск</button>
-        <button class="m3-btn m3-btn-danger simple-only js-booster-exit-btn" onclick="boosterExitHub()">🏠 В меню</button>
+        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterClearRam()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-chip"></use></svg> Очистить RAM</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-perf-btn" onclick="boosterCyclePerfProfile()">Режим: Баланс</button>
+        <button class="m3-btn m3-btn-tonal" onclick="boosterScreenshot()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-camera"></use></svg> Скриншот</button>
+        <button class="m3-btn m3-btn-tonal dev-only" onclick="boosterRunCheckAndShot()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-flask"></use></svg> Тест + Снимок</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-gfx-btn" onclick="boosterCycleGfx()">Графика: Стандарт</button>
+        <button class="m3-btn m3-btn-tonal dev-only" id="booster-dynres-btn" onclick="boosterToggleDynRes()">Auto-DPR: Вкл</button>
+        <button class="m3-btn m3-btn-tonal" id="booster-mute-btn" onclick="boosterToggleMute()">Звук: Вкл</button>
+        <button class="m3-btn m3-btn-tonal" onclick="openScreenshotsModal()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-image"></use></svg> Галерея</button>
+        <button class="m3-btn m3-btn-filled dev-only" onclick="boosterOpenIde()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-terminal"></use></svg> Консоль и AI</button>
+        <button class="m3-btn m3-btn-outlined" onclick="boosterRestart()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-refresh"></use></svg> Перезапуск</button>
+        <button class="m3-btn m3-btn-danger simple-only js-booster-exit-btn" onclick="boosterExitHub()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-home"></use></svg> В меню</button>
       </div>
       <div class="dev-only" style="display:flex;justify-content:flex-end;">
-        <button class="m3-btn m3-btn-danger m3-btn-sm js-booster-exit-btn" id="booster-exit-btn" onclick="boosterExitHub()">🏠 Выйти в меню</button>
+        <button class="m3-btn m3-btn-danger m3-btn-sm js-booster-exit-btn" id="booster-exit-btn" onclick="boosterExitHub()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-home"></use></svg> Выйти в меню</button>
       </div>
     </div>
   </div>
@@ -2593,10 +2700,10 @@
   <div class="modal-backdrop" id="modal-screenshots">
     <div class="modal-card" style="width:min(680px, 100%);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <strong style="font-size:15px;color:var(--md-on-surface);">🖼️ Галерея скриншотов матча</strong>
+        <strong class="inline-ico-row" style="font-size:15px;color:var(--md-on-surface);"><svg class="m3-ico" aria-hidden="true"><use href="#ico-image"></use></svg> Галерея скриншотов матча</strong>
         <div style="display:flex;gap:6px;">
-          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshScreenshotsGallery()">↻</button>
-          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-screenshots')">✕</button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="refreshScreenshotsGallery()" aria-label="Обновить"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-refresh"></use></svg></button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-screenshots')" aria-label="Закрыть"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg></button>
         </div>
       </div>
       <div id="screenshot-inspect-wrap" style="display:none;flex-direction:column;gap:8px;">
@@ -2604,8 +2711,8 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span id="screenshot-inspect-meta" style="font-size:11.5px;color:var(--md-on-surface-variant);"></span>
           <div style="display:flex;gap:6px;">
-            <button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteCurrentScreenshot()">🗑️ Удалить</button>
-            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeScreenshotInspect()">← К списку</button>
+            <button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteCurrentScreenshot()"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg> Удалить</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeScreenshotInspect()">К списку</button>
           </div>
         </div>
       </div>
@@ -2617,8 +2724,8 @@
   <div class="modal-backdrop" id="modal-global-search">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:15px;color:var(--md-on-surface);">🔎 Поиск по всем файлам проекта</strong>
-        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-global-search')">✕</button>
+        <strong class="inline-ico-row" style="font-size:15px;color:var(--md-on-surface);"><svg class="m3-ico" aria-hidden="true"><use href="#ico-search"></use></svg> Поиск по всем файлам проекта</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-global-search')" aria-label="Закрыть"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg></button>
       </div>
       <div style="display:flex;gap:8px;">
         <input class="m3-input" id="global-search-query" placeholder="Имя функции, переменная, шейдер, ошибка..." onkeydown="if(event.key==='Enter') runGlobalSearch()" />
@@ -2632,10 +2739,10 @@
   <div class="modal-backdrop" id="modal-github">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:15px;color:var(--md-on-surface);">📡 Репозиторий (toniov2/cowball)</strong>
-        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-github')">✕</button>
+        <strong class="inline-ico-row" style="font-size:15px;color:var(--md-on-surface);"><svg class="m3-ico" aria-hidden="true"><use href="#ico-globe"></use></svg> Репозиторий (toniov2/cowball)</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeModal('modal-github')" aria-label="Закрыть"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg></button>
       </div>
-      <button class="m3-btn m3-btn-filled" onclick="closeModal('modal-github'); downloadGithubRepoToSlot('slot_a', 'toniov2/cowball', true);">📥 Скачать весь репозиторий в Слот A и открыть в IDE</button>
+      <button class="m3-btn m3-btn-filled" onclick="closeModal('modal-github'); downloadGithubRepoToSlot('slot_a', 'toniov2/cowball', true);"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg> Скачать весь репозиторий в Слот A и открыть в IDE</button>
       <div id="github-commits-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;">Загрузка коммитов...</div>
     </div>
   </div>
@@ -2644,8 +2751,8 @@
   <div class="modal-backdrop" id="modal-gamepad">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:15px;color:var(--md-on-surface);">🎮 Тестер геймпада (Bluetooth / USB)</strong>
-        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeGamepadTester()">✕</button>
+        <strong class="inline-ico-row" style="font-size:15px;color:var(--md-on-surface);"><svg class="m3-ico" aria-hidden="true"><use href="#ico-gamepad"></use></svg> Тестер геймпада (Bluetooth / USB)</strong>
+        <button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="closeGamepadTester()" aria-label="Закрыть"><svg class="m3-ico m3-ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg></button>
       </div>
       <div id="gamepad-status" style="font-size:12px;color:var(--md-on-surface-variant);">Нажмите любую кнопку или отклоните стик...</div>
       <div id="gamepad-log" style="background:var(--md-surface-dim);border:1px solid var(--md-outline-variant);border-radius:var(--md-shape-md);padding:12px;min-height:110px;font-family:monospace;font-size:11.5px;color:var(--md-primary);">Ожидание ввода...</div>
@@ -2824,9 +2931,16 @@
       }
     }, { passive: true });
 
-    function showToast(msg) {
+    function ico(name, cls = 'm3-ico m3-ico-sm') {
+      return `<svg class="${cls}" aria-hidden="true"><use href="#ico-${name}"></use></svg>`;
+    }
+
+    function showToast(msg, tone) {
       const el = document.getElementById('toast-box');
-      el.textContent = msg;
+      const inferred = tone || (/ошибк|не удалось|неизвестно|таймаут/i.test(String(msg || '')) ? 'err' : 'ok');
+      const dot = document.createElement('span');
+      dot.className = 'status-dot ' + inferred;
+      el.replaceChildren(dot, document.createTextNode(String(msg || '')));
       el.classList.add('show');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove('show'), 2400);
@@ -3001,7 +3115,7 @@
       if (!silent) {
         persistState();
         detectHardwareInfo();
-        showToast(state.advancedMode ? '🛠️ Режим разработчика включён' : '✨ Включён простой режим');
+        showToast(state.advancedMode ? 'Режим разработчика включён' : 'Включён простой режим');
       }
     }
 
@@ -3048,7 +3162,7 @@
         persistState();
         updateHubQuickSummary();
         detectHardwareInfo();
-        showToast('⚙️ Профиль ресурсов: ' + PERF_PROFILE_LABELS[valid]);
+        showToast('Профиль ресурсов: ' + PERF_PROFILE_LABELS[valid]);
       }
     }
 
@@ -3084,7 +3198,7 @@
       updateBoosterGfxBtn();
       if (!silent) {
         persistState();
-        showToast('🎨 Графика: ' + GFX_FILTER_LABELS[valid]);
+        showToast('Графика: ' + GFX_FILTER_LABELS[valid]);
       }
     }
 
@@ -3119,8 +3233,6 @@
       document.querySelectorAll('.m3-preset-card').forEach(el => {
         const active = el.dataset.preset === p;
         el.classList.toggle('active', active);
-        const chk = el.querySelector('.preset-check');
-        if (chk) chk.textContent = active ? '✓' : '';
       });
       document.querySelectorAll('[data-preset].m3-seg-btn').forEach(el => {
         el.classList.toggle('active', el.dataset.preset === p);
@@ -3222,7 +3334,7 @@
         Native.clearOfficialCache();
       }
       refreshSlotsInfo();
-      showToast('🧹 Офлайн-кэш Official очищен');
+      showToast('Офлайн-кэш Official очищен');
     }
 
     function resetAllSettings() {
@@ -3232,7 +3344,7 @@
       state.ai.apiKey = savedKey;
       applyAllSettingsToUi();
       persistState();
-      showToast('🔄 Настройки сброшены (API-ключ сохранён)');
+      showToast('Настройки сброшены (API-ключ сохранён)');
     }
 
     function refreshSlotsInfo() {
@@ -3261,8 +3373,8 @@
       LOCAL_SLOTS.forEach(renderLocalSlotCard);
       const totalUsed = (state.officialCache.sizeBytes || 0) +
         LOCAL_SLOTS.reduce((acc, s) => acc + ((state.slotsInfo[s.id] && state.slotsInfo[s.id].sizeBytes) || 0), 0);
-      const stChip = document.getElementById('hub-storage-chip');
-      if (stChip) stChip.textContent = '💾 ' + formatBytes(totalUsed);
+      const stVal = document.getElementById('hub-storage-val');
+      if (stVal) stVal.textContent = formatBytes(totalUsed);
     }
 
     function renderOfficialCacheStatus() {
@@ -3273,12 +3385,12 @@
       const compiled = !!state.officialCompiled;
 
       if (playBtn) {
-        playBtn.textContent = compiled ? '▶ Играть' : '📥 Скачать и играть';
+        playBtn.innerHTML = compiled ? `${ico('play', 'm3-ico')} Играть` : `${ico('download', 'm3-ico')} Скачать и играть`;
       }
       if (rebuildBtn) {
         rebuildBtn.innerHTML = compiled
-          ? '<span class="simple-only">↻ Обновить</span><span class="dev-only">↻ Пересобрать</span>'
-          : '<span class="simple-only">🌐 Онлайн</span><span class="dev-only">🌐 Веб</span>';
+          ? `${ico('refresh')}<span class="simple-only">Обновить</span><span class="dev-only">Пересобрать</span>`
+          : `${ico('globe')}<span class="simple-only">Онлайн</span><span class="dev-only">Веб</span>`;
         rebuildBtn.onclick = compiled
           ? () => downloadAndCompileOfficial(false)
           : () => launchSlot('official');
@@ -3292,7 +3404,7 @@
       const msPart = state.officialCache.compileTimeMs > 0 ? ` • ${state.officialCache.compileTimeMs} мс` : '';
       if (!state.advancedMode) {
         if (compiled) {
-          el.textContent = `✓ Собрано локально (${formatBytes(state.officialCache.sizeBytes)}) • Мгновенный запуск`;
+          el.textContent = `Собрано локально (${formatBytes(state.officialCache.sizeBytes)}) • Мгновенный запуск`;
           el.style.color = 'var(--md-primary)';
         } else if (state.officialCache.cached) {
           el.textContent = '• Есть веб-кэш (можно собрать нативно с GitHub)';
@@ -3304,7 +3416,7 @@
         return;
       }
       if (compiled) {
-        el.textContent = `✓ Локальная сборка: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.jsCount || 0} JS, ${state.officialCache.vendorCount || 0} vendor, ${state.officialCache.preloadedCount || 0} preload${msPart})`;
+        el.textContent = `Локальная сборка: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.jsCount || 0} JS, ${state.officialCache.vendorCount || 0} vendor, ${state.officialCache.preloadedCount || 0} preload${msPart})`;
         el.style.color = 'var(--md-primary)';
       } else if (state.officialCache.cached) {
         el.textContent = `• Веб-кэш: ${formatBytes(state.officialCache.sizeBytes)} (${state.officialCache.fileCount} ф.)`;
@@ -3333,8 +3445,8 @@
       const info = state.slotsInfo[slotDef.id] || { exists: false, hasIndexHtml: false, isCompiled: false, compiledJsCount: 0, vendorCount: 0, isRepoSource: false, sizeBytes: 0, fileCount: 0, lastModified: 0 };
       const dateStr = info.lastModified ? new Date(info.lastModified).toLocaleDateString('ru-RU') : '—';
       const statusText = !info.exists
-        ? '📦 Пустой слот'
-        : (info.isCompiled ? `✅ Собрано локально (${info.compiledJsCount || 0} мод.)` : (info.isRepoSource ? '⚠️ Нужна компиляция' : '✅ Готов к игре'));
+        ? '<span class="status-dot muted"></span> Пустой слот'
+        : (info.isCompiled ? `<span class="status-dot ok"></span> Собрано (${info.compiledJsCount || 0} мод.)` : (info.isRepoSource ? '<span class="status-dot warn"></span> Нужна компиляция' : '<span class="status-dot ok"></span> Готов к игре'));
 
       card.innerHTML = `
         <div>
@@ -3344,26 +3456,26 @@
           </div>
           <input class="slot-note-input" placeholder="Заметка к сборке..." value="${escapeHtml(meta.note || '')}" onchange="updateSlotMeta('${slotDef.id}', 'note', this.value)" style="margin-top:5px;" />
           <div class="slot-meta" style="margin-top:6px;">
-            <span>${statusText}</span>
+            <span class="inline-ico-row">${statusText}</span>
             <span>• ${formatBytes(info.sizeBytes)} (${info.fileCount} ф.)</span>
             <span>• ${dateStr}</span>
           </div>
           ${info.exists && info.isCompiled
-            ? `<div class="raw-warn" style="margin-top:6px;color:var(--md-primary);background:var(--md-primary-container);border-color:rgba(255,255,255,0.12);">⚡ Локальный ESM + preload (${info.compiledJsCount || 0} JS, ${info.vendorCount || 0} библ.${info.compileTimeMs ? `, ${info.compileTimeMs} мс` : ''})</div>`
-            : (info.exists && info.isRepoSource ? `<div class="raw-warn" style="margin-top:6px;">⚠️ Нажмите 🔨 чтобы скомпилировать исходники локально.</div>` : '')}
+            ? `<div class="raw-warn inline-ico-row" style="margin-top:6px;width:100%;color:var(--md-primary);background:var(--md-primary-container);border-color:rgba(255,255,255,0.12);">${ico('bolt')} Локальный ESM + preload (${info.compiledJsCount || 0} JS, ${info.vendorCount || 0} библ.${info.compileTimeMs ? `, ${info.compileTimeMs} мс` : ''})</div>`
+            : (info.exists && info.isRepoSource ? `<div class="raw-warn inline-ico-row" style="margin-top:6px;width:100%;">${ico('alert')} Нажмите «Собрать», чтобы скомпилировать исходники локально.</div>` : '')}
         </div>
         <div class="m3-progress-wrap" id="prog-wrap-${slotDef.id}">
           <div class="m3-linear-track"><div class="m3-linear-indicator" id="prog-fill-${slotDef.id}"></div></div>
           <div class="m3-progress-text" id="prog-label-${slotDef.id}">Загрузка...</div>
         </div>
         <div class="slot-actions">
-          ${info.exists && (info.isCompiled || info.hasIndexHtml) ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">▶ Играть</button>` : ''}
-          <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', false, false)">📥 Репо</button>
-          <button class="m3-btn m3-btn-tonal m3-btn-sm" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">📦 ZIP</button>
-          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileSlotById('${slotDef.id}')" title="Перекомпилировать локально">🔨</button>` : ''}
+          ${info.exists && (info.isCompiled || info.hasIndexHtml) ? `<button class="m3-btn m3-btn-filled" style="flex:1;" onclick="launchSlot('${slotDef.id}')">${ico('play')} Играть</button>` : ''}
+          <button class="m3-btn ${info.exists ? 'm3-btn-tonal m3-btn-sm' : 'm3-btn-filled'}" style="${info.exists ? '' : 'flex:1;'}" onclick="downloadGithubRepoToSlot('${slotDef.id}', 'toniov2/cowball', false, false)">${ico('download')} Репо</button>
+          <button class="m3-btn m3-btn-tonal m3-btn-sm" style="${info.exists ? '' : 'flex:1;'}" onclick="pickZip('${slotDef.id}')">${ico('box')} ZIP</button>
+          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="compileSlotById('${slotDef.id}')" title="Перекомпилировать локально" aria-label="Собрать">${ico('hammer')}</button>` : ''}
           ${info.exists ? `<button class="m3-btn m3-btn-outlined m3-btn-sm" onclick="openSlotInIde('${slotDef.id}')">Код и AI</button>` : ''}
-          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="exportSlot('${slotDef.id}')" title="Экспорт в ZIP">📤</button>` : ''}
-          ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">🗑️</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-tonal m3-btn-sm" onclick="exportSlot('${slotDef.id}')" title="Экспорт в ZIP" aria-label="Экспорт в ZIP">${ico('upload')}</button>` : ''}
+          ${info.exists ? `<button class="m3-btn m3-btn-danger m3-btn-sm" onclick="deleteSlotBuild('${slotDef.id}')" aria-label="Удалить слот">${ico('trash')}</button>` : ''}
         </div>
       `;
     }
@@ -3378,9 +3490,9 @@
 
     window.onExportZipComplete = function(res) {
       if (res && res.ok) {
-        showToast(`📤 Экспортировано файлов в ZIP: ${res.fileCount}`);
+        showToast(`Экспортировано файлов в ZIP: ${res.fileCount}`, 'ok');
       } else {
-        showToast('❌ ' + ((res && res.error) || 'Ошибка экспорта ZIP'));
+        showToast((res && res.error) || 'Ошибка экспорта ZIP', 'err');
       }
     };
 
@@ -3443,9 +3555,9 @@
         refreshSlotsInfo();
         const msInfo = res.compileTimeMs ? ` за ${res.compileTimeMs} мс` : '';
         const cacheInfo = res.cacheHits > 0 ? ` (${res.cacheHits} из кэша)` : '';
-        showToast(`✅ Собрано${msInfo}: ${res.compiledJsCount || 0} JS, ${res.vendorCount || 0} библ.${cacheInfo}`);
+        showToast(`Собрано${msInfo}: ${res.compiledJsCount || 0} JS, ${res.vendorCount || 0} библ.${cacheInfo}`, 'ok');
       } else {
-        showToast('❌ Ошибка компиляции: ' + (res.error || 'неизвестно'));
+        showToast('Ошибка компиляции: ' + (res.error || 'неизвестно'), 'err');
       }
     };
 
@@ -3541,7 +3653,7 @@
         persistState();
         refreshSlotsInfo();
         const msLabel = res.compileTimeMs ? ` за ${res.compileTimeMs} мс` : '';
-        showToast(`✅ Готово${msLabel} (${res.compiledJsCount || res.fileCount} мод.)`);
+        showToast(`Готово${msLabel} (${res.compiledJsCount || res.fileCount} мод.)`, 'ok');
 
         if (shouldAutoLaunch) {
           launchSlot(res.slotId);
@@ -3557,7 +3669,7 @@
           appendAiMessage('assistant', `Репозиторий \`${res.repo}\` скачан в **${res.slotId}** и скомпилирован${msLabel} (${res.compiledJsCount || res.fileCount} JS, ${res.vendorCount || 0} vendor, ${res.preloadedCount || 0} preload, ${formatBytes(res.sizeBytes)}).`);
         }
       } else {
-        showToast('❌ ' + (res.error || 'Ошибка загрузки репозитория'));
+        showToast(res.error || 'Ошибка загрузки репозитория', 'err');
         appendAiMessage('error', `Не удалось скачать репозиторий: ${res.error || 'проверьте интернет'}`);
       }
       state.repoDownloadOpenIde = false;
@@ -3585,9 +3697,9 @@
         state.slotMeta[res.slotId].rawWarn = '';
         persistState();
         refreshSlotsInfo();
-        showToast(res.isCompiled ? `✅ ZIP распакован и скомпилирован локально` : `✅ Распаковано файлов: ${res.fileCount}`);
+        showToast(res.isCompiled ? 'ZIP распакован и скомпилирован локально' : `Распаковано файлов: ${res.fileCount}`, 'ok');
       } else {
-        showToast('❌ Ошибка ZIP: ' + (res.error || 'неизвестно'));
+        showToast('Ошибка ZIP: ' + (res.error || 'неизвестно'), 'err');
       }
     };
 
@@ -3620,9 +3732,9 @@
       document.getElementById('official-progress-wrap').classList.remove('visible');
       if (res.ok) {
         refreshSlotsInfo();
-        showToast(`✅ Локальный кэш обновлён (${formatBytes(res.sizeBytes)})`);
+        showToast(`Локальный кэш обновлён (${formatBytes(res.sizeBytes)})`, 'ok');
       } else {
-        showToast('❌ Ошибка кэша: ' + res.error);
+        showToast('Ошибка кэша: ' + res.error, 'err');
       }
     };
 
@@ -3763,7 +3875,7 @@
       const listEl = document.getElementById('ide-file-list');
       const files = state.ideFilesCache || [];
       if (!files.length) {
-        listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Нажмите «📥 Скачать файлы репо» выше или загрузите ZIP.</div>';
+        listEl.innerHTML = '<div style="font-size:11px;color:var(--md-on-surface-variant);padding:8px;">Слот пуст. Нажмите «Скачать файлы репо» выше или загрузите ZIP.</div>';
         return;
       }
       const q = (document.getElementById('ide-file-filter')?.value || '').trim().toLowerCase();
@@ -3779,7 +3891,7 @@
           <span class="file-ext-badge">${escapeHtml(ext)}</span>
           <span class="file-name" title="${escapeAttr(f.path)}">${escapeHtml(f.path)}</span>
           <span style="font-size:9px;opacity:0.7;flex-shrink:0;">${f.hasBackup ? 'BAK' : formatBytes(f.size)}</span>
-          <button class="file-del-btn" onclick="deleteBuildFilePrompt('${escapeAttr(f.path)}', event)" title="Удалить файл (с бэкапом)">✕</button>
+          <button class="file-del-btn" onclick="deleteBuildFilePrompt('${escapeAttr(f.path)}', event)" title="Удалить файл (с бэкапом)" aria-label="Удалить">${ico('close')}</button>
         </div>`;
       }).join('');
     }
@@ -3798,9 +3910,9 @@
       if (res.ok) {
         loadSlotFiles(state.ideSlot, clean);
         refreshSlotsInfo();
-        showToast(`✅ Создан файл ${clean}`);
+        showToast(`Создан файл ${clean}`, 'ok');
       } else {
-        showToast('❌ ' + res.error);
+        showToast(res.error, 'err');
       }
     }
 
@@ -3820,9 +3932,9 @@
         }
         loadSlotFiles(state.ideSlot);
         refreshSlotsInfo();
-        showToast(`🗑️ Удалён: ${relPath}`);
+        showToast(`Удалён: ${relPath}`, 'info');
       } else {
-        showToast('❌ ' + res.error);
+        showToast(res.error, 'err');
       }
     }
 
@@ -4034,9 +4146,9 @@
         const item = (state.ideFilesCache || []).find(f => f.path === state.ideFile);
         if (item) item.hasBackup = !!res.hasBackup;
         renderIdeFileList();
-        showToast(res.hotRecompiled ? '💾 Сохранено и скомпилировано' : '💾 Сохранено (бэкап в _backups/)');
+        showToast(res.hotRecompiled ? 'Сохранено и скомпилировано' : 'Сохранено (бэкап в _backups/)', 'ok');
       } else {
-        showToast('❌ ' + res.error);
+        showToast(res.error, 'err');
       }
     }
 
@@ -4048,9 +4160,9 @@
         state.ideOriginalContent = res.content;
         setDirty(false);
         syncLineNumbers();
-        showToast('↩ Откат к рабочей версии выполнен');
+        showToast('Откат к рабочей версии выполнен', 'ok');
       } else {
-        showToast('⚠️ ' + res.error);
+        showToast(res.error, 'warn');
       }
     }
 
@@ -4229,7 +4341,7 @@
         if (txt && txt.trim()) {
           document.getElementById('ai-api-key').value = txt.trim();
           saveAiConfig();
-          showToast('✅ API-ключ вставлен и сохранён');
+          showToast('API-ключ вставлен и сохранён', 'ok');
         } else {
           showToast('Буфер обмена пуст');
         }
@@ -4296,7 +4408,7 @@
       const btn = document.getElementById('btn-fetch-models');
       const pingEl = document.getElementById('ai-ping-status');
       btn.disabled = true;
-      btn.textContent = '⏳ Загрузка...';
+      btn.textContent = 'Загрузка...';
       try {
         let url = '';
         let headers = {};
@@ -4340,16 +4452,16 @@
         state.ai.fetchedModels[prov] = ids;
         persistState();
         renderModelChoices();
-        pingEl.textContent = `✅ Загружено моделей с API: ${ids.length}`;
+        pingEl.textContent = `Загружено моделей с API: ${ids.length}`;
         pingEl.style.color = 'var(--md-primary)';
-        showToast(`✅ Доступно моделей: ${ids.length}`);
+        showToast(`Доступно моделей: ${ids.length}`, 'ok');
       } catch (err) {
-        pingEl.textContent = `❌ ${err.message}`;
+        pingEl.textContent = `Ошибка: ${err.message}`;
         pingEl.style.color = 'var(--md-error)';
-        showToast('❌ ' + err.message);
+        showToast(err.message, 'err');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔄 Загрузить с API';
+        btn.innerHTML = `${ico('refresh')} Загрузить с API`;
       }
     }
 
@@ -4450,16 +4562,16 @@
 
     async function testAiConnection() {
       const statusEl = document.getElementById('ai-ping-status');
-      statusEl.textContent = '⏳ Пинг API...';
+      statusEl.textContent = 'Пинг API...';
       statusEl.style.color = 'var(--md-warn)';
       const t0 = performance.now();
       try {
         const reply = await callAiModel('Reply with OK only.', 'Ping');
         const ms = Math.round(performance.now() - t0);
-        statusEl.textContent = `✅ Подключено (${ms} мс) — ${reply.slice(0, 30)}`;
+        statusEl.textContent = `Подключено (${ms} мс) — ${reply.slice(0, 30)}`;
         statusEl.style.color = 'var(--md-primary)';
       } catch (err) {
-        statusEl.textContent = `❌ Ошибка: ${err.message}`;
+        statusEl.textContent = `Ошибка: ${err.message}`;
         statusEl.style.color = 'var(--md-error)';
       }
     }
@@ -4491,7 +4603,7 @@
       return seq;
     }
 
-    function pushAiStep(icon, text, headlineOverride) {
+    function pushAiStep(iconName, text, headlineOverride) {
       const stepsEl = document.getElementById('ai-steps-log');
       if (headlineOverride) {
         document.getElementById('ai-live-headline').textContent = headlineOverride;
@@ -4500,7 +4612,7 @@
       const sec = ((performance.now() - state.aiStartMs) / 1000).toFixed(1);
       const row = document.createElement('div');
       row.className = 'ai-step-line current';
-      row.innerHTML = `<span style="opacity:0.65;font-family:monospace;">${sec}s</span><span>${icon} ${escapeHtml(text)}</span>`;
+      row.innerHTML = `<span style="opacity:0.65;font-family:monospace;">${sec}s</span><span class="inline-ico-row">${ico(iconName)} ${escapeHtml(text)}</span>`;
       stepsEl.appendChild(row);
       stepsEl.scrollTop = stepsEl.scrollHeight;
     }
@@ -4564,7 +4676,7 @@
         return { slotId, allPaths: Object.keys(fileMap), packedText: curCode ? `=== FILE: ${state.ideFile || 'editor'} ===\n${curCode}` : '', fileMap, includedCount: curCode ? 1 : 0, totalTextCount: curCode ? 1 : 0 };
       }
 
-      pushAiStep('📂', `Сканирование файлов в ${slotId}...`, 'Сканирование проекта...');
+      pushAiStep('folder', `Сканирование файлов в ${slotId}...`, 'Сканирование проекта...');
       await nextFrame();
       if (runSeq !== state.aiRunSeq) return null;
 
@@ -4572,7 +4684,7 @@
       if ((!files.length || slotId === 'official') && files.length <= 1) {
         const slotAInfo = state.slotsInfo?.slot_a;
         if (slotAInfo && slotAInfo.exists) {
-          pushAiStep('🔀', `В ${slotId} нет полного дерева — переключаюсь на Слот A (${slotAInfo.fileCount} ф.)...`);
+          pushAiStep('refresh', `В ${slotId} нет полного дерева — переключаюсь на Слот A (${slotAInfo.fileCount} ф.)...`);
           slotId = 'slot_a';
           document.getElementById('ide-slot-select').value = 'slot_a';
           files = JSON.parse(Native.listBuildFiles('slot_a') || '[]');
@@ -4617,7 +4729,7 @@
         readCount++;
 
         if (readCount <= 4 || readCount % 5 === 0 || readCount === sortedText.length) {
-          pushAiStep('📖', `Читаю исходники (${readCount}/${sortedText.length}): ${f.path}`, `Чтение файлов (${readCount}/${sortedText.length})...`);
+          pushAiStep('search', `Читаю исходники (${readCount}/${sortedText.length}): ${f.path}`, `Чтение файлов (${readCount}/${sortedText.length})...`);
           await nextFrame();
         }
 
@@ -4772,7 +4884,7 @@
       renderPendingPatches();
       refreshSlotsInfo();
       appendAiMessage('assistant', `Применено файлов (${applied.length}): ${applied.map(f => '`' + f + '`').join(', ')}. Резервные копии сохранены в \`_backups/\`.`);
-      showToast(`✅ Обновлено файлов: ${applied.length}`);
+      showToast(`Обновлено файлов: ${applied.length}`, 'ok');
 
       if (andRun) {
         document.getElementById('return-match-btn').style.display = 'none';
@@ -4805,7 +4917,7 @@
 
         if (!ctx.allPaths.length) {
           stopAiProgress();
-          appendAiMessage('assistant', `В слоте **${slotId}** пока нет скачанных файлов репозитория.\n\nНажмите **«📥 Репо»** сверху, чтобы скачать весь исходный код \`toniov2/cowball\` с GitHub прямо на телефон — после этого я смогу анализировать и чинить все файлы игры!`);
+          appendAiMessage('assistant', `В слоте **${slotId}** пока нет скачанных файлов репозитория.\n\nНажмите **«Репо»** сверху, чтобы скачать весь исходный код \`toniov2/cowball\` с GitHub прямо на телефон — после этого я смогу анализировать и чинить все файлы игры!`);
           return;
         }
 
@@ -4835,7 +4947,7 @@ ${ctx.packedText}`;
           taskPrompt = 'Проведи полный технический аудит всех файлов игры Cowball: найди реальные баги, утечки памяти Three.js, проблемы FPS/физики/управления или несостыковки типов, и сразу предложи готовые исправления для затронутых файлов.';
         }
 
-        pushAiStep('🧠', `Отправка ${ctx.includedCount} файлов (${ctx.totalKb} KB) в ${state.ai.model}...`, `Запрос к ${state.ai.model}...`);
+        pushAiStep('sparkle', `Отправка ${ctx.includedCount} файлов (${ctx.totalKb} KB) в ${state.ai.model}...`, `Запрос к ${state.ai.model}...`);
         await nextFrame();
 
         const historyTurns = mode === 'chat' ? state.aiChatHistory.slice(-6) : [];
@@ -4847,7 +4959,7 @@ ${ctx.packedText}`;
         const reply = await callAiModel(MULTI_FILE_SYSTEM_PROMPT, messages, seq);
         if (seq !== state.aiRunSeq) return;
 
-        pushAiStep('🛠️', 'Разбор ответа и генерация патчей...', 'Обработка ответа...');
+        pushAiStep('hammer', 'Разбор ответа и генерация патчей...', 'Обработка ответа...');
         await nextFrame();
 
         const patches = parseMultiFilePatches(reply, ctx.fileMap);
@@ -4922,7 +5034,7 @@ ${ctx.packedText}`;
       }
 
       state.exitConfirmPending = false;
-      document.querySelectorAll('.js-booster-exit-btn').forEach(b => { b.textContent = '🏠 В меню'; });
+      document.querySelectorAll('.js-booster-exit-btn').forEach(b => { b.innerHTML = `${ico('home')} В меню`; });
       updateBoosterMuteBtn();
       updateBoosterGfxBtn();
       updateBoosterDynResBtn();
@@ -4935,22 +5047,22 @@ ${ctx.packedText}`;
 
     function updateBoosterMuteBtn() {
       const btn = document.getElementById('booster-mute-btn');
-      if (btn) btn.textContent = state.muteAudio ? '🔇 Звук: Выкл' : '🔊 Звук: Вкл';
+      if (btn) btn.innerHTML = state.muteAudio ? `${ico('volume-off')} Звук: Выкл` : `${ico('volume-on')} Звук: Вкл`;
     }
 
     function updateBoosterGfxBtn() {
       const btn = document.getElementById('booster-gfx-btn');
-      if (btn) btn.textContent = '🎨 Графика: ' + (GFX_FILTER_LABELS[state.gfxFilter] || 'Стандарт');
+      if (btn) btn.innerHTML = `${ico('palette')} Графика: ` + (GFX_FILTER_LABELS[state.gfxFilter] || 'Стандарт');
     }
 
     function updateBoosterDynResBtn() {
       const btn = document.getElementById('booster-dynres-btn');
-      if (btn) btn.textContent = state.autoDynamicRes !== false ? '📐 Auto-DPR: Вкл' : '📐 Auto-DPR: Выкл';
+      if (btn) btn.innerHTML = state.autoDynamicRes !== false ? `${ico('sliders')} Auto-DPR: Вкл` : `${ico('sliders')} Auto-DPR: Выкл`;
     }
 
     function updateBoosterPerfBtn() {
       const btn = document.getElementById('booster-perf-btn');
-      if (btn) btn.textContent = '⚖️ Режим: ' + (PERF_PROFILE_LABELS[state.perfProfile] || 'Баланс');
+      if (btn) btn.innerHTML = `${ico('bolt')} Режим: ` + (PERF_PROFILE_LABELS[state.perfProfile] || 'Баланс');
     }
 
     function boosterCyclePerfProfile() {
@@ -4971,12 +5083,12 @@ ${ctx.packedText}`;
 
     function boosterToggleDynRes() {
       setAutoDynamicRes(!(state.autoDynamicRes !== false));
-      showToast(state.autoDynamicRes ? '📐 Auto-DPR включён' : '📐 Auto-DPR отключён');
+      showToast(state.autoDynamicRes ? 'Auto-DPR включён' : 'Auto-DPR отключён', 'info');
     }
 
     function boosterToggleMute() {
       setMuteAudio(!state.muteAudio);
-      showToast(state.muteAudio ? '🔇 Звук игры заглушён' : '🔊 Звук игры включён');
+      showToast(state.muteAudio ? 'Звук игры заглушён' : 'Звук игры включён', 'info');
     }
 
     window.onCloseGameBooster = function() {
@@ -5093,7 +5205,7 @@ ${ctx.packedText}`;
     function boosterClearRam() {
       if (Native) Native.clearRam();
       updateBoosterTelemetry();
-      showToast('🧹 Кэш и RAM очищены');
+      showToast('Кэш и RAM очищены', 'ok');
     }
 
     function boosterScreenshot() {
@@ -5117,7 +5229,7 @@ ${ctx.packedText}`;
         if (typeof raw === 'string') d = JSON.parse(raw);
       } catch (_) {}
       if (!d || d.ok === false || !d.renderer) {
-        box.innerHTML = '⚠️ WebGL2-контекст пока инициализируется или матч не запущен.';
+        box.innerHTML = 'WebGL2-контекст пока инициализируется или матч не запущен.';
         box.classList.add('visible');
         return;
       }
@@ -5126,7 +5238,7 @@ ${ctx.packedText}`;
       const profLabel = PERF_PROFILE_LABELS[d.perfProfile] || d.perfProfile || 'Баланс';
       const thermNote = (d.thermalCapPct && d.thermalCapPct < 100) ? ` • Термо-лимит ${d.thermalCapPct}%` : '';
       box.innerHTML =
-        `<b style="color:var(--md-primary);">🧪 GPU & Render Check:</b> ${glTag} • ${escapeHtml(gpuShort)}<br>` +
+        `<b style="color:var(--md-primary);">GPU &amp; Render Check:</b> ${glTag} • ${escapeHtml(gpuShort)}<br>` +
         `Canvas: <b>${d.canvasWidth}×${d.canvasHeight}</b> • DPR: <b>${d.effectiveDpr}</b> (${d.dynDprPct}%${thermNote}) • ` +
         `FPS: <b>${d.fps}</b> (1% Low: <b>${d.onePercentLow}</b>, макс. кадр ${d.maxFrameMs} мс)<br>` +
         `Режим: <b>${escapeHtml(profLabel)}</b> • Текстуры: max ${d.maxTex}px • Aniso ${d.maxAniso}x • Фильтр: <b>${GFX_FILTER_LABELS[d.filter] || d.filter}</b>${d.vignette ? ' + Виньетка' : ''}`;
@@ -5147,9 +5259,9 @@ ${ctx.packedText}`;
           }
           wrap.classList.add('visible');
         }
-        showToast('📸 Скриншот сохранён с телеметрией');
+        showToast('Скриншот сохранён с телеметрией', 'ok');
       } else {
-        showToast('⚠️ Не удалось захватить кадр');
+        showToast('Не удалось захватить кадр', 'warn');
       }
     };
 
@@ -5170,7 +5282,7 @@ ${ctx.packedText}`;
       }
       state.screenshotGallery = Array.isArray(list) ? list : [];
       if (!state.screenshotGallery.length) {
-        grid.innerHTML = `<div style="grid-column:1 / -1;padding:18px;text-align:center;color:var(--md-on-surface-variant);font-size:12px;">Пока нет сохранённых снимков.<br>Во время матча откройте <b>⚡ FPS → 📸 Скриншот</b> или <b>🧪 Тест + Снимок</b>.</div>`;
+        grid.innerHTML = `<div style="grid-column:1 / -1;padding:18px;text-align:center;color:var(--md-on-surface-variant);font-size:12px;">Пока нет сохранённых снимков.<br>Во время матча откройте <b>FPS → Скриншот</b> или <b>Тест + Снимок</b>.</div>`;
         return;
       }
       grid.innerHTML = state.screenshotGallery.map((shot, idx) => {
@@ -5219,14 +5331,14 @@ ${ctx.packedText}`;
         try {
           const res = JSON.parse(Native.deleteScreenshot(shot.name));
           if (res.ok) {
-            showToast('🗑️ Снимок удалён');
+            showToast('Снимок удалён', 'info');
             closeScreenshotInspect();
             refreshScreenshotsGallery();
             return;
           }
         } catch (_) {}
       }
-      showToast('⚠️ Не удалось удалить снимок');
+      showToast('Не удалось удалить снимок', 'warn');
     }
 
     function closeScreenshotInspect() {
@@ -5259,10 +5371,10 @@ ${ctx.packedText}`;
       const btns = document.querySelectorAll('.js-booster-exit-btn');
       if (!state.exitConfirmPending) {
         state.exitConfirmPending = true;
-        btns.forEach(b => { b.textContent = '⚠️ Точно выйти?'; });
+        btns.forEach(b => { b.innerHTML = `${ico('alert')} Точно выйти?`; });
         setTimeout(() => {
           state.exitConfirmPending = false;
-          btns.forEach(b => { b.textContent = '🏠 В меню'; });
+          btns.forEach(b => { b.innerHTML = `${ico('home')} В меню`; });
         }, 2500);
         return;
       }

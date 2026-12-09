@@ -627,9 +627,13 @@ class MainActivity : BridgeActivity() {
     private fun createDraggableBoosterBar(): LinearLayout {
         val density = resources.displayMetrics.density
         val uiFont = try {
-            android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
+            android.graphics.Typeface.createFromAsset(assets, "public/assets/inter.ttf")
         } catch (_: Throwable) {
-            android.graphics.Typeface.DEFAULT_BOLD
+            try {
+                android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
+            } catch (_: Throwable) {
+                android.graphics.Typeface.DEFAULT_BOLD
+            }
         }
 
         val bar = LinearLayout(this).apply {
@@ -761,9 +765,13 @@ class MainActivity : BridgeActivity() {
     private fun createCrashBanner(): LinearLayout {
         val density = resources.displayMetrics.density
         val uiFont = try {
-            android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
+            android.graphics.Typeface.createFromAsset(assets, "public/assets/inter.ttf")
         } catch (_: Throwable) {
-            android.graphics.Typeface.DEFAULT_BOLD
+            try {
+                android.graphics.Typeface.createFromAsset(assets, "www/assets/inter.ttf")
+            } catch (_: Throwable) {
+                android.graphics.Typeface.DEFAULT_BOLD
+            }
         }
         val banner = LinearLayout(this).apply {
             visibility = View.GONE
@@ -779,8 +787,25 @@ class MainActivity : BridgeActivity() {
             elevation = 18 * density
         }
 
+        val alertDot = TextView(this).apply {
+            text = "!"
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#690005"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FFB4AB"))
+            }
+            val sz = (18 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                marginEnd = (9 * density).toInt()
+            }
+        }
+        banner.addView(alertDot)
+
         crashBannerText = TextView(this).apply {
-            text = "⚠️ Обнаружен сбой в коде — Починить через AI"
+            text = "Обнаружен сбой в коде — Починить через AI"
             setTextColor(Color.parseColor("#FFDAD6"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = android.graphics.Typeface.create(uiFont, android.graphics.Typeface.BOLD)
@@ -973,7 +998,7 @@ class MainActivity : BridgeActivity() {
         evalHubJs("window.onGameLog && window.onGameLog($obj)")
         if (currentAutoCrashBanner && level == "error" && isInGameMode && !isBoosterOpen && !isIdeOverlayOpen) {
             mainHandler.post {
-                crashBannerText.text = "⚠️ Обнаружен сбой в коде — Починить через AI"
+                crashBannerText.text = "Обнаружен сбой в коде — Починить через AI"
                 crashBanner.visibility = View.VISIBLE
                 crashBanner.bringToFront()
             }
@@ -1735,7 +1760,7 @@ class MainActivity : BridgeActivity() {
         return File(File(filesDir, "builds"), slotId)
     }
 
-    private fun getSharedVendorCacheDir(): File = File(filesDir, "vendor_cache_v3")
+    private fun getSharedVendorCacheDir(): File = File(filesDir, "vendor_cache_v4")
 
     private fun ramCacheKey(slotId: String, relPath: String): String {
         val clean = relPath.trimStart('/').substringBefore('?').substringBefore('#')
@@ -1787,11 +1812,19 @@ class MainActivity : BridgeActivity() {
                         (!isRamSaver || ext in setOf("html", "js", "mjs", "css", "json", "glsl", "vert", "frag"))
                 }
                 .sortedBy { f ->
-                    when (f.extension.lowercase(Locale.US)) {
+                    val ext = f.extension.lowercase(Locale.US)
+                    val pathLower = f.canonicalPath.replace(File.separatorChar, '/').lowercase(Locale.US)
+                    val basePriority = when (ext) {
                         "html" -> 0
                         "js", "mjs", "css" -> 1
-                        "json", "wasm" -> 2
-                        else -> 3
+                        "json", "wasm", "woff", "woff2", "ttf" -> 2
+                        "webp", "png", "jpg", "jpeg" -> 3
+                        else -> 4
+                    }
+                    if (pathLower.contains("/src/legacy/") || pathLower.contains("/aistudio/") || pathLower.contains(".test.")) {
+                        basePriority + 10
+                    } else {
+                        basePriority
                     }
                 }
                 .toList()
@@ -2083,7 +2116,7 @@ class MainActivity : BridgeActivity() {
                 if (currentAutoCrashBanner && now - zeroFpsSinceMs > 3000L && !freezeAlertShown) {
                     freezeAlertShown = true
                     mainHandler.post {
-                        crashBannerText.text = "⚠️ Зависание (0 FPS) — Открыть AI-Отладчик"
+                        crashBannerText.text = "Зависание (0 FPS) — Открыть AI-Отладчик"
                         crashBanner.visibility = View.VISIBLE
                         crashBanner.bringToFront()
                     }

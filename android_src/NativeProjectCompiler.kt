@@ -30,7 +30,7 @@ object NativeProjectCompiler {
 
     private const val COMPILED_DIR = "_compiled"
     private const val MANIFEST_NAME = ".cowball_compiled.json"
-    private const val COMPILER_VERSION = 3
+    private const val COMPILER_VERSION = 6
 
     private val NON_RUNTIME_PKGS = setOf(
         "typescript", "vite", "vitest", "eslint", "prettier", "postcss",
@@ -43,7 +43,7 @@ object NativeProjectCompiler {
         val outRel: String,
         val signature: String,
         val bareImports: Set<String>,
-        val cssImports: Set<String>,
+        val cssImports: List<String>,
         val fromCache: Boolean
     )
 
@@ -104,8 +104,8 @@ object NativeProjectCompiler {
         val prevManifest = readManifest(slotDir)
         val canUseIncremental = prevManifest != null &&
             prevManifest.optInt("compilerVersion", 0) == COMPILER_VERSION
-        val prevModulesObj = if (canUseIncremental) prevManifest?.optJSONObject("modules") else null
-        val prevAssetsObj = if (canUseIncremental) prevManifest?.optJSONObject("assets") else null
+        val prevModulesObj = if (canUseIncremental) prevManifest.optJSONObject("modules") else null
+        val prevAssetsObj = if (canUseIncremental) prevManifest.optJSONObject("assets") else null
 
         val rootPath = slotDir.canonicalPath
         val compiledCanonical = compiledRoot.canonicalPath
@@ -121,15 +121,32 @@ object NativeProjectCompiler {
             .toList()
 
         val codeFiles = allSourceFiles.filter { f ->
+            val rel = f.canonicalPath.removePrefix(rootPath)
+                .trimStart(File.separatorChar)
+                .replace(File.separatorChar, '/')
             val ext = f.extension.lowercase()
-            ext in setOf("ts", "tsx", "js", "mjs", "jsx") &&
-                !f.name.startsWith("vite.config.") &&
-                !f.name.endsWith(".d.ts")
+            ext in setOf("ts", "tsx", "js", "mjs", "jsx") && !isNonRuntimeCodeRel(rel, f.name)
+        }.sortedBy { f ->
+            val rel = f.canonicalPath.removePrefix(rootPath)
+                .trimStart(File.separatorChar)
+                .replace(File.separatorChar, '/')
+            val entryRank = when {
+                rel.startsWith("src/main.") || rel.startsWith("main.") -> "0_$rel"
+                rel.startsWith("src/index.") || rel.startsWith("index.") -> "1_$rel"
+                else -> "2_$rel"
+            }
+            entryRank
         }
 
         val staticAssets = allSourceFiles.filter { f ->
+            val rel = f.canonicalPath.removePrefix(rootPath)
+                .trimStart(File.separatorChar)
+                .replace(File.separatorChar, '/')
             val ext = f.extension.lowercase()
-            ext !in setOf("ts", "tsx", "d.ts") && f.name != "vite.config.ts" && f.name != "vite.config.js"
+            ext !in setOf("ts", "tsx", "js", "mjs", "jsx", "d.ts", "zip", "tar", "gz", "tgz", "7z", "rar", "map") &&
+                !rel.startsWith("tools/") &&
+                f.name != "vite.config.ts" &&
+                f.name != "vite.config.js"
         }
 
         val indexFile = File(slotDir, "index.html")
@@ -156,7 +173,7 @@ object NativeProjectCompiler {
 
         val expectedRelOutputs = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
         val bareImports = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
-        val collectedCss = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+        val collectedCss = linkedSetOf<String>()
         val newModulesJson = JSONObject()
         val newAssetsJson = JSONObject()
 
@@ -172,7 +189,7 @@ object NativeProjectCompiler {
                     val rel = srcFile.canonicalPath.removePrefix(rootPath)
                         .trimStart(File.separatorChar)
                         .replace(File.separatorChar, '/')
-                    val outRel = mapToCompiledJsRel(rel)
+                    val outRel = mapToCompiledJsRel(rel, slotDir)
                     val outFile = File(compiledRoot, outRel)
                     val sig = "${srcFile.length()}:${srcFile.lastModified()}"
 
@@ -188,13 +205,7 @@ object NativeProjectCompiler {
                                 if (s.isNotEmpty()) bareImports.add(s)
                             }
                         }
-                        val cssArr = prevMod.optJSONArray("css")
-                        if (cssArr != null) {
-                            for (k in 0 until cssArr.length()) {
-                                val s = cssArr.optString(k)
-                                if (s.isNotEmpty()) collectedCss.add(s)
-                            }
-                        }
+                        val cssList = buildListFromJsonArray(prevMod.optJSONArray("css"))
                         cacheHitCount.incrementAndGet()
                         val idx = doneCodeCount.incrementAndGet()
                         if (idx % 4 == 0 || idx == totalCode) {
@@ -206,7 +217,7 @@ object NativeProjectCompiler {
                             outRel = outRel,
                             signature = sig,
                             bareImports = buildSetFromJsonArray(bareArr),
-                            cssImports = buildSetFromJsonArray(cssArr),
+                            cssImports = cssList,
                             fromCache = true
                         )
                     } else {
@@ -216,15 +227,18 @@ object NativeProjectCompiler {
                         val localCss = linkedSetOf<String>()
 
                         outFile.parentFile?.mkdirs()
-                        if (!hasRawTsOrSrcEntry && raw.length > 150_000 && !rel.startsWith("src/")) {
+                        val isClassicNonModuleJs = ext == "js" && !looksLikeEsModule(raw)
+                        if (isClassicNonModuleJs || (!hasRawTsOrSrcEntry && raw.length > 150_000 && !rel.startsWith("src/"))) {
                             outFile.writeText(raw, Charsets.UTF_8)
                         } else {
                             val jsBody = if (ext == "ts" || ext == "tsx") {
-                                transpileTsToJs(raw)
+                                transpileTsToJs(raw, isTsx = (ext == "tsx"))
                             } else {
                                 raw
                             }
-                            val envFixed = rewriteViteMetaEnv(jsBody)
+                            val currentDir = File(rel).parent?.replace(File.separatorChar, '/') ?: ""
+                            val globFixed = expandViteMetaGlob(jsBody, currentDir, slotDir)
+                            val envFixed = rewriteViteMetaEnv(globFixed)
                             val rewritten = rewriteImportsAndCollectDeps(
                                 code = envFixed,
                                 currentRelPath = rel,
@@ -237,7 +251,6 @@ object NativeProjectCompiler {
                         }
 
                         bareImports.addAll(localBare)
-                        collectedCss.addAll(localCss)
 
                         val idx = doneCodeCount.incrementAndGet()
                         if (idx % 3 == 0 || idx == totalCode) {
@@ -249,7 +262,7 @@ object NativeProjectCompiler {
                             outRel = outRel,
                             signature = sig,
                             bareImports = localBare,
-                            cssImports = localCss,
+                            cssImports = localCss.toList(),
                             fromCache = false
                         )
                     }
@@ -258,14 +271,16 @@ object NativeProjectCompiler {
 
             val outcomes = pool.invokeAll(codeTasks).map { it.get() }
             outcomes.forEach { outcome ->
+                collectedCss.addAll(outcome.cssImports)
                 newModulesJson.put(outcome.rel, JSONObject().apply {
                     put("sig", outcome.signature)
                     put("out", outcome.outRel)
                     put("bare", JSONArray(outcome.bareImports.toList()))
-                    put("css", JSONArray(outcome.cssImports.toList()))
+                    put("css", JSONArray(outcome.cssImports))
                 })
             }
 
+            // Copy/optimize static assets in parallel, skipping unchanged files
             onProgress(75, "Оптимизация ресурсов (${staticAssets.size})...", "")
             val assetCount = AtomicInteger(0)
             val assetTasks = staticAssets.mapNotNull { asset ->
@@ -287,9 +302,9 @@ object NativeProjectCompiler {
                             outAsset.parentFile?.mkdirs()
                             if (asset.extension.equals("css", ignoreCase = true)) {
                                 val minifiedCss = minifyCss(asset.readText(Charsets.UTF_8))
-                                outAsset.writeText(minifiedCss, Charsets.UTF_8)
+                                writeTextAtomic(outAsset, minifiedCss)
                             } else {
-                                asset.copyTo(outAsset, overwrite = true)
+                                copyFileAtomic(asset, outAsset, overwrite = true)
                             }
                             assetCount.incrementAndGet()
                         }
@@ -458,13 +473,19 @@ object NativeProjectCompiler {
 
             if (ext in setOf("ts", "tsx", "js", "mjs", "jsx")) {
                 val raw = srcFile.readText(Charsets.UTF_8)
-                val jsBody = if (ext == "ts" || ext == "tsx") transpileTsToJs(raw) else raw
-                val envFixed = rewriteViteMetaEnv(jsBody)
+                val outFile = File(compiledRoot, mapToCompiledJsRel(cleanRel, slotDir))
+                outFile.parentFile?.mkdirs()
+                if (ext == "js" && !looksLikeEsModule(raw)) {
+                    outFile.writeText(raw, Charsets.UTF_8)
+                    return true
+                }
+                val jsBody = if (ext == "ts" || ext == "tsx") transpileTsToJs(raw, isTsx = (ext == "tsx")) else raw
+                val currentDir = File(cleanRel).parent?.replace(File.separatorChar, '/') ?: ""
+                val globFixed = expandViteMetaGlob(jsBody, currentDir, slotDir)
+                val envFixed = rewriteViteMetaEnv(globFixed)
                 val bare = linkedSetOf<String>()
                 val css = linkedSetOf<String>()
                 val rewritten = rewriteImportsAndCollectDeps(envFixed, cleanRel, slotDir, pathAliases, bare, css)
-                val outFile = File(compiledRoot, mapToCompiledJsRel(cleanRel))
-                outFile.parentFile?.mkdirs()
                 outFile.writeText(rewritten, Charsets.UTF_8)
                 return true
             }
@@ -491,6 +512,16 @@ object NativeProjectCompiler {
             if (v.isNotEmpty()) set.add(v)
         }
         return set
+    }
+
+    private fun buildListFromJsonArray(arr: JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        val list = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val v = arr.optString(i)
+            if (v.isNotEmpty()) list.add(v)
+        }
+        return list
     }
 
     private fun cleanupStaleCompiledFiles(compiledRoot: File, expectedRelOutputs: Set<String>) {
@@ -520,9 +551,16 @@ object NativeProjectCompiler {
                 preloads.add(v)
             }
         }
-        compiledModuleRels.sorted().take(36).forEach { rel ->
-            preloads.add("./$rel")
-        }
+        compiledModuleRels.sorted()
+            .filter { rel ->
+                !rel.startsWith("src/legacy/") &&
+                    !rel.startsWith("src/legacy-min/") &&
+                    !rel.endsWith(".worker.js")
+            }
+            .take(36)
+            .forEach { rel ->
+                preloads.add("./$rel")
+            }
         return preloads.toList()
     }
 
@@ -558,6 +596,27 @@ object NativeProjectCompiler {
         return aliases
     }
 
+    private fun isNonRuntimeCodeRel(relPath: String, fileName: String): Boolean {
+        val lowerRel = relPath.lowercase()
+        val lowerName = fileName.lowercase()
+        return lowerRel.startsWith("tools/") ||
+            lowerRel.startsWith("scripts/") ||
+            lowerRel.contains("/__tests__/") ||
+            lowerName.contains(".test.") ||
+            lowerName.contains(".spec.") ||
+            lowerName.startsWith("vite.config.") ||
+            lowerName.startsWith("vitest.config.") ||
+            lowerName.startsWith("tailwind.config.") ||
+            lowerName.startsWith("postcss.config.") ||
+            lowerName.endsWith(".d.ts")
+    }
+
+    private fun looksLikeEsModule(code: String): Boolean {
+        val head = if (code.length > 65_536) code.take(65_536) else code
+        return Regex("""(?m)^\s*(?:import|export)\s+(?:[A-Za-z_$*{'"/]|type\b)""").containsMatchIn(head) ||
+            head.contains("import.meta.")
+    }
+
     private fun rewriteViteMetaEnv(js: String): String {
         if (!js.contains("import.meta.")) return js
         return js
@@ -565,11 +624,335 @@ object NativeProjectCompiler {
             .replace("import.meta.hot", "undefined")
     }
 
+    private fun expandViteMetaGlob(js: String, currentDir: String, slotDir: File): String {
+        if (!js.contains("import.meta.glob")) return js
+        val out = StringBuilder(js.length + 512)
+        val hoistedImports = mutableListOf<String>()
+        var globImportIdx = 0
+        var i = 0
+        val n = js.length
+
+        while (i < n) {
+            val ch = js[i]
+            if (ch == '/' && i + 1 < n && js[i + 1] == '/') {
+                val end = js.indexOf('\n', i + 2).let { if (it < 0) n else it }
+                out.append(js, i, end)
+                i = end
+                continue
+            }
+            if (ch == '/' && i + 1 < n && js[i + 1] == '*') {
+                val end = js.indexOf("*/", i + 2).let { if (it < 0) n else it + 2 }
+                out.append(js, i, end)
+                i = end
+                continue
+            }
+            if (ch == '\'' || ch == '"' || ch == '`') {
+                val q = ch
+                val start = i++
+                var braceDepth = 0
+                while (i < n) {
+                    val c = js[i]
+                    if (c == '\\') {
+                        i = (i + 2).coerceAtMost(n)
+                    } else if (q == '`' && c == '$' && i + 1 < n && js[i + 1] == '{') {
+                        braceDepth++
+                        i += 2
+                    } else if (q == '`' && braceDepth > 0) {
+                        if (c == '\'' || c == '"') {
+                            val iq = c
+                            i++
+                            while (i < n) {
+                                if (js[i] == '\\') i += 2
+                                else if (js[i] == iq) { i++; break }
+                                else i++
+                            }
+                        } else {
+                            if (c == '{') braceDepth++
+                            else if (c == '}') braceDepth--
+                            i++
+                        }
+                    } else if (c == q) {
+                        i++
+                        break
+                    } else {
+                        i++
+                    }
+                }
+                out.append(js, start, i)
+                continue
+            }
+
+            if (js.startsWith("import.meta.glob", i)) {
+                val prevOk = i == 0 || (!js[i - 1].isLetterOrDigit() && js[i - 1] != '_' && js[i - 1] != '$')
+                var p = i + "import.meta.glob".length
+                while (p < n && js[p].isWhitespace()) p++
+                if (prevOk && p < n && js[p] == '(') {
+                    val closeIdx = findMatchingParenInSource(js, p)
+                    if (closeIdx > p) {
+                        val argsRaw = js.substring(p + 1, closeIdx)
+                        val replacement = buildMetaGlobObjectExpr(
+                            argsRaw = argsRaw,
+                            currentDir = currentDir,
+                            slotDir = slotDir,
+                            hoistedImportsOut = hoistedImports,
+                            nextGlobIdx = { globImportIdx++ }
+                        )
+                        out.append(replacement)
+                        i = closeIdx + 1
+                        continue
+                    }
+                }
+            }
+            out.append(ch)
+            i++
+        }
+
+        return if (hoistedImports.isEmpty()) {
+            out.toString()
+        } else {
+            hoistedImports.joinToString("\n") + "\n" + out.toString()
+        }
+    }
+
+    private fun findMatchingParenInSource(src: String, openParenIdx: Int): Int {
+        var depth = 0
+        var i = openParenIdx
+        val n = src.length
+        while (i < n) {
+            val c = src[i]
+            when {
+                c == '/' && i + 1 < n && src[i + 1] == '/' -> {
+                    i = src.indexOf('\n', i + 2).let { if (it < 0) n else it + 1 }
+                }
+                c == '/' && i + 1 < n && src[i + 1] == '*' -> {
+                    i = src.indexOf("*/", i + 2).let { if (it < 0) n else it + 2 }
+                }
+                c == '\'' || c == '"' -> {
+                    i++
+                    while (i < n) {
+                        if (src[i] == '\\') i += 2
+                        else if (src[i] == c) { i++; break }
+                        else i++
+                    }
+                }
+                c == '`' -> {
+                    i++
+                    while (i < n) {
+                        if (src[i] == '\\') i += 2
+                        else if (src[i] == '`') { i++; break }
+                        else i++
+                    }
+                }
+                c == '(' -> { depth++; i++ }
+                c == ')' -> {
+                    depth--
+                    if (depth == 0) return i
+                    i++
+                }
+                else -> i++
+            }
+        }
+        return -1
+    }
+
+    private fun buildMetaGlobObjectExpr(
+        argsRaw: String,
+        currentDir: String,
+        slotDir: File,
+        hoistedImportsOut: MutableList<String>,
+        nextGlobIdx: () -> Int
+    ): String {
+        var depth = 0
+        var commaIdx = -1
+        var k = 0
+        while (k < argsRaw.length) {
+            val c = argsRaw[k]
+            if (c == '\'' || c == '"') {
+                k++
+                while (k < argsRaw.length) {
+                    if (argsRaw[k] == '\\') k += 2
+                    else if (argsRaw[k] == c) { k++; break }
+                    else k++
+                }
+                continue
+            }
+            when (c) {
+                '(', '[', '{' -> depth++
+                ')', ']', '}' -> depth = (depth - 1).coerceAtLeast(0)
+                ',' -> if (depth == 0) { commaIdx = k; break }
+            }
+            k++
+        }
+
+        val patternPart = if (commaIdx >= 0) argsRaw.substring(0, commaIdx) else argsRaw
+        val optsPart = if (commaIdx >= 0) argsRaw.substring(commaIdx + 1) else ""
+
+        val patterns = Regex("""['"]([^'"]+)['"]""").findAll(patternPart).map { it.groupValues[1] }.toList()
+        if (patterns.isEmpty()) return "({})"
+
+        val eager = Regex("""\beager\s*:\s*true\b""").containsMatchIn(optsPart)
+        val isRaw = Regex("""\bquery\s*:\s*['"]\?raw['"]|\bas\s*:\s*['"]raw['"]""").containsMatchIn(optsPart)
+        val isUrl = Regex("""\bquery\s*:\s*['"]\?url['"]|\bas\s*:\s*['"]url['"]""").containsMatchIn(optsPart)
+        val importName = Regex("""\bimport\s*:\s*['"]([^'"]+)['"]""").find(optsPart)?.groupValues?.get(1) ?: ""
+
+        val posMatchers = mutableListOf<Pair<Boolean, Regex>>()
+        val negMatchers = mutableListOf<Regex>()
+        patterns.forEach { rawPat ->
+            val isNeg = rawPat.startsWith("!")
+            val cleanPat = if (isNeg) rawPat.removePrefix("!") else rawPat
+            val isRootRel = cleanPat.startsWith("/")
+            val expandedList = expandGlobBraces(cleanPat)
+            expandedList.forEach { exp ->
+                val normPat = if (isRootRel) {
+                    exp.trimStart('/')
+                } else {
+                    resolveRelPath(currentDir, exp)
+                }
+                val rx = globPatternToRegex(normPat)
+                if (isNeg) negMatchers.add(rx) else posMatchers.add(isRootRel to rx)
+            }
+        }
+
+        val rootPath = slotDir.canonicalPath
+        val matched = mutableListOf<Pair<String, Boolean>>()
+        slotDir.walkTopDown()
+            .filter { f ->
+                f.isFile &&
+                    !f.canonicalPath.contains("${File.separator}_compiled${File.separator}") &&
+                    !f.canonicalPath.contains("${File.separator}_backups${File.separator}") &&
+                    !f.canonicalPath.contains("${File.separator}.git${File.separator}") &&
+                    !f.canonicalPath.contains("${File.separator}node_modules${File.separator}") &&
+                    f.name != MANIFEST_NAME
+            }
+            .forEach { f ->
+                val rel = f.canonicalPath.removePrefix(rootPath)
+                    .trimStart(File.separatorChar)
+                    .replace(File.separatorChar, '/')
+                val posHit = posMatchers.firstOrNull { it.second.matches(rel) }
+                if (posHit != null && negMatchers.none { it.matches(rel) }) {
+                    matched.add(rel to posHit.first)
+                }
+            }
+
+        matched.sortBy { it.first }
+        if (matched.isEmpty()) return "({})"
+
+        val entries = matched.joinToString(", ") { (rel, isRootRel) ->
+            val keyStr = if (isRootRel) "/$rel" else makeRelativePath(currentDir, rel).let { if (it.startsWith(".")) it else "./$it" }
+            val ext = rel.substringAfterLast('.', "").lowercase()
+            val isCode = ext in setOf("ts", "tsx", "js", "mjs", "jsx")
+            val targetCompiledRel = when {
+                rel.startsWith("public/") -> rel.removePrefix("public/")
+                isCode && !isRaw && !isUrl -> mapToCompiledJsRel(rel, slotDir)
+                else -> rel
+            }
+            val relFromCurrent = makeRelativePath(currentDir, targetCompiledRel).let { if (it.startsWith(".")) it else "./$it" }
+            val urlExpr = "new URL(${quoteJsString(relFromCurrent)}, import.meta.url).href"
+            val valExpr = when {
+                isRaw -> if (eager) {
+                    "await (await fetch($urlExpr)).text()"
+                } else {
+                    "() => fetch($urlExpr).then((r) => r.text())"
+                }
+                isUrl || !isCode -> if (eager) {
+                    urlExpr
+                } else {
+                    "() => Promise.resolve($urlExpr)"
+                }
+                eager -> {
+                    val varId = "__cbGlob_${nextGlobIdx()}"
+                    val quotedSpec = quoteJsString(relFromCurrent)
+                    val stmt = when {
+                        importName == "default" -> "import $varId from $quotedSpec;"
+                        importName.isNotEmpty() -> "import { $importName as $varId } from $quotedSpec;"
+                        else -> "import * as $varId from $quotedSpec;"
+                    }
+                    hoistedImportsOut.add(stmt)
+                    varId
+                }
+                else -> "() => import(${quoteJsString(relFromCurrent)})"
+            }
+            "${quoteJsString(keyStr)}: $valExpr"
+        }
+        return "({ $entries })"
+    }
+
+    private fun quoteJsString(s: String): String {
+        val sb = StringBuilder(s.length + 2)
+        sb.append('"')
+        for (ch in s) {
+            when (ch) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> sb.append(ch)
+            }
+        }
+        sb.append('"')
+        return sb.toString()
+    }
+
+    private fun expandGlobBraces(pattern: String): List<String> {
+        val open = pattern.indexOf('{')
+        if (open < 0) return listOf(pattern)
+        val close = pattern.indexOf('}', open + 1)
+        if (close < 0) return listOf(pattern)
+        val prefix = pattern.substring(0, open)
+        val suffix = pattern.substring(close + 1)
+        val choices = pattern.substring(open + 1, close).split(',')
+        val out = mutableListOf<String>()
+        for (c in choices) {
+            out.addAll(expandGlobBraces(prefix + c.trim() + suffix))
+        }
+        return out
+    }
+
+    private fun globPatternToRegex(pattern: String): Regex {
+        val sb = StringBuilder("^")
+        var i = 0
+        while (i < pattern.length) {
+            when {
+                pattern.startsWith("/**/", i) -> {
+                    sb.append("(?:/.*)?/")
+                    i += 4
+                }
+                pattern.startsWith("**/", i) -> {
+                    sb.append("(?:.*/)?")
+                    i += 3
+                }
+                pattern.startsWith("**", i) -> {
+                    sb.append(".*")
+                    i += 2
+                }
+                pattern[i] == '*' -> {
+                    sb.append("[^/]*")
+                    i++
+                }
+                pattern[i] == '?' -> {
+                    sb.append("[^/]")
+                    i++
+                }
+                pattern[i] in ".+()[]^\$|\\" -> {
+                    sb.append('\\').append(pattern[i])
+                    i++
+                }
+                else -> {
+                    sb.append(pattern[i])
+                    i++
+                }
+            }
+        }
+        sb.append('$')
+        return Regex(sb.toString())
+    }
+
     private fun minifyCss(css: String): String {
         return css
             .replace(Regex("""/\*[\s\S]*?\*/"""), "")
             .replace(Regex("""\s+"""), " ")
-            .replace(Regex("""\s*([{};:,>~+])\s*"""), "$1")
+            .replace(Regex("""\s*([{};:,>~])\s*"""), "$1")
             .trim()
     }
 
@@ -600,18 +983,35 @@ object NativeProjectCompiler {
         return map
     }
 
-    private fun mapToCompiledJsRel(rel: String): String {
+    private fun mapToCompiledJsRel(rel: String, slotDir: File? = null): String {
         val clean = rel.trimStart('/')
-        return when {
-            clean.endsWith(".tsx", ignoreCase = true) -> clean.dropLast(4) + ".js"
-            clean.endsWith(".ts", ignoreCase = true) -> clean.dropLast(3) + ".js"
-            clean.endsWith(".jsx", ignoreCase = true) -> clean.dropLast(4) + ".js"
-            else -> clean
+        val lower = clean.lowercase()
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return clean
+
+        val stem = when {
+            lower.endsWith(".tsx") -> clean.dropLast(4)
+            lower.endsWith(".jsx") -> clean.dropLast(4)
+            lower.endsWith(".ts") -> clean.dropLast(3)
+            else -> return clean
         }
+
+        if (slotDir != null) {
+            val higherPrecedenceExts = when {
+                lower.endsWith(".ts") -> listOf(".js", ".mjs")
+                lower.endsWith(".jsx") -> listOf(".js", ".mjs", ".ts")
+                lower.endsWith(".tsx") -> listOf(".js", ".mjs", ".ts", ".jsx")
+                else -> emptyList()
+            }
+            if (higherPrecedenceExts.any { ext -> File(slotDir, "$stem$ext").isFile }) {
+                return "$clean.js"
+            }
+        }
+
+        return "$stem.js"
     }
 
     private fun findFallbackEntryJs(compiledRoot: File): String? {
-        val candidates = listOf("src/main.js", "src/index.js", "main.js", "index.js")
+        val candidates = listOf("src/main.tsx.js", "src/main.js", "src/index.tsx.js", "src/index.js", "main.js", "index.js")
         candidates.forEach { c ->
             if (File(compiledRoot, c).exists()) return c
         }
@@ -645,7 +1045,7 @@ object NativeProjectCompiler {
             } else {
                 val noQuery = src.substringBefore('?').substringBefore('#')
                 val norm = noQuery.trimStart('/').removePrefix("./")
-                val mapped = mapToCompiledJsRel(norm)
+                val mapped = mapToCompiledJsRel(norm, slotDir)
                 if (mapped.endsWith(".js") || mapped.endsWith(".mjs")) {
                     val bundleName = if (entryCounter == 0) "app.bundle.js" else "app.bundle.$entryCounter.js"
                     entryCounter++
@@ -658,12 +1058,30 @@ object NativeProjectCompiler {
             }
         }
 
+        val inlineScriptRegex = Regex("""(<script\b(?![^>]*\bsrc\s*=)[^>]*>)([\s\S]*?)(</script>)""", RegexOption.IGNORE_CASE)
+        out = inlineScriptRegex.replace(out) { m ->
+            val openTag = m.groupValues[1]
+            val body = m.groupValues[2]
+            val closeTag = m.groupValues[3]
+            if (body.isBlank() || !openTag.contains("module", ignoreCase = true)) {
+                m.value
+            } else {
+                val tsCleaned = transpileTsToJs(body, isTsx = false)
+                val globFixed = expandViteMetaGlob(tsCleaned, "", slotDir)
+                val envFixed = rewriteViteMetaEnv(globFixed)
+                val bare = linkedSetOf<String>()
+                val css = linkedSetOf<String>()
+                val rewritten = rewriteImportsAndCollectDeps(envFixed, "index.html", slotDir, readTsPathAliases(slotDir), bare, css)
+                "$openTag$rewritten$closeTag"
+            }
+        }
+
         val attrRegex = Regex("""(\b(?:href|src)\s*=\s*["'])/([^/"'][^"']*)(["'])""", RegexOption.IGNORE_CASE)
         out = attrRegex.replace(out) { m ->
             val clean = m.groupValues[2]
             val publicRemoved = if (clean.startsWith("public/")) clean.removePrefix("public/") else clean
             val mapped = if (publicRemoved.endsWith(".ts") || publicRemoved.endsWith(".tsx") || publicRemoved.endsWith(".jsx")) {
-                mapToCompiledJsRel(publicRemoved)
+                mapToCompiledJsRel(publicRemoved, slotDir)
             } else publicRemoved
             "${m.groupValues[1]}./$mapped${m.groupValues[3]}"
         }
@@ -684,7 +1102,7 @@ object NativeProjectCompiler {
             .joinToString("\n  ") { """<link rel="modulepreload" href="$it" />""" }
 
         val sourceGuardCleanupScript = if (out.contains("не может запуститься из исходного HTML")) {
-            """<script>(function(){function hideWarn(){try{if(window.__cowballRuntimeErrors>0)return;var nodes=document.querySelectorAll('div,section,main,aside');for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.children&&el.textContent&&el.textContent.indexOf('не может запуститься из исходного HTML')!==-1&&el.offsetHeight>0){var hasInner=false;for(var c=0;c<el.children.length;c++){if(el.children[c].textContent&&el.children[c].textContent.indexOf('не может запуститься из исходного HTML')!==-1){hasInner=true;break;}}if(!hasInner||el.id||el.className){el.style.display='none';}}}}catch(e){}}window.__cowballRuntimeErrors=0;window.addEventListener('error',function(){window.__cowballRuntimeErrors++;});document.addEventListener('DOMContentLoaded',function(){if(document.querySelector('canvas')){hideWarn();}else{setTimeout(function(){if(document.querySelector('canvas'))hideWarn();},300);}});})();</script>"""
+            """<script>(function(){function hideWarn(){try{if(window.__cowballRuntimeErrors>0)return;var nodes=document.querySelectorAll('div,section,main,aside');for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.children&&el.textContent&&el.textContent.indexOf('не может запуститься из исходного HTML')!==-1&&el.offsetHeight>0){var hasInner=false;for(var c=0;c<el.children.length;c++){if(el.children[c].textContent&&el.children[c].textContent.indexOf('не может запуститься из исходного HTML')!==-1){hasInner=true;break;}}if(!hasInner||el.id||el.className){el.style.display='none';}}}}catch(e){}}window.__cowballRuntimeErrors=0;window.addEventListener('error',function(){window.__cowballRuntimeErrors++;});window.addEventListener('unhandledrejection',function(){window.__cowballRuntimeErrors++;});function checkCanvas(){if(document.querySelector('canvas')){hideWarn();return true;}return false;}document.addEventListener('DOMContentLoaded',function(){if(!checkCanvas()){try{var obs=new MutationObserver(function(){if(checkCanvas())obs.disconnect();});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(function(){obs.disconnect();checkCanvas();},2500);}catch(e){setTimeout(checkCanvas,400);}}});})();</script>"""
         } else ""
 
         val nativePerfStyle = """<style>html,body,canvas{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;overscroll-behavior:none!important;}</style>"""
@@ -765,6 +1183,7 @@ object NativeProjectCompiler {
         val lines = code.lines()
 
         val cssImportRegex = Regex("""^\s*import\s+["']([^"']+\.(?:css|scss|less))["']\s*;?\s*$""")
+        val workerImportRegex = Regex("""^\s*import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+["']([^"']+)\?(sharedworker|worker)(?:&[^"']*)?["']\s*;?\s*$""", RegexOption.IGNORE_CASE)
         val rawImportRegex = Regex("""^\s*import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+["']([^"']+)\?raw["']\s*;?\s*$""")
         val assetUrlImportRegex = Regex("""^\s*import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+["']([^"']+\.(?:png|jpg|jpeg|webp|gif|svg|glb|gltf|mp3|ogg|wav|woff|woff2|ttf|bin)(?:\?url)?)["']\s*;?\s*$""", RegexOption.IGNORE_CASE)
         val jsonImportRegex = Regex("""^\s*import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+["']([^"']+\.json)(?:\s*with\s*\{[^}]*\})?["']\s*;?\s*$""")
@@ -772,9 +1191,10 @@ object NativeProjectCompiler {
 
         lines.forEachIndexed { i, line ->
             val cssMatch = cssImportRegex.matchEntire(line)
-            val rawMatch = if (cssMatch == null) rawImportRegex.matchEntire(line) else null
-            val assetMatch = if (cssMatch == null && rawMatch == null) assetUrlImportRegex.matchEntire(line) else null
-            val jsonMatch = if (cssMatch == null && rawMatch == null && assetMatch == null) jsonImportRegex.matchEntire(line) else null
+            val workerMatch = if (cssMatch == null) workerImportRegex.matchEntire(line) else null
+            val rawMatch = if (cssMatch == null && workerMatch == null) rawImportRegex.matchEntire(line) else null
+            val assetMatch = if (cssMatch == null && workerMatch == null && rawMatch == null) assetUrlImportRegex.matchEntire(line) else null
+            val jsonMatch = if (cssMatch == null && workerMatch == null && rawMatch == null && assetMatch == null) jsonImportRegex.matchEntire(line) else null
 
             when {
                 cssMatch != null -> {
@@ -782,10 +1202,22 @@ object NativeProjectCompiler {
                     cssImportsOut.add(resolved)
                     sb.append("/* css: ").append(resolved).append(" */")
                 }
+                workerMatch != null -> {
+                    val varName = workerMatch.groupValues[1]
+                    val rawPath = workerMatch.groupValues[2].substringBefore('?')
+                    val kind = workerMatch.groupValues[3]
+                    val combined = resolveRelPath(currentDir, rawPath)
+                    val resolvedWorker = findActualProjectModuleRel(slotDir, combined) ?: mapToCompiledJsRel(combined, slotDir)
+                    val relFromCurrent = makeRelativePath(currentDir, resolvedWorker).let { if (it.startsWith(".")) it else "./$it" }
+                    val workerCtor = if (kind.equals("sharedworker", ignoreCase = true)) "SharedWorker" else "Worker"
+                    sb.append("const ").append(varName).append(" = function () { return new ").append(workerCtor)
+                        .append("(new URL('").append(relFromCurrent).append("', import.meta.url).href, { type: 'module' }); };")
+                }
                 rawMatch != null -> {
                     val varName = rawMatch.groupValues[1]
                     val resolvedRaw = resolveRelPath(currentDir, rawMatch.groupValues[2]).removePrefix("public/")
-                    sb.append("const ").append(varName).append(" = await (await fetch('./").append(resolvedRaw).append("')).text();")
+                    val relFromCurrent = makeRelativePath(currentDir, resolvedRaw).let { if (it.startsWith(".")) it else "./$it" }
+                    sb.append("const ").append(varName).append(" = await (await fetch(new URL('").append(relFromCurrent).append("', import.meta.url).href)).text();")
                 }
                 assetMatch != null -> {
                     val varName = assetMatch.groupValues[1]
@@ -797,7 +1229,8 @@ object NativeProjectCompiler {
                 jsonMatch != null -> {
                     val varName = jsonMatch.groupValues[1]
                     val resolvedJson = resolveRelPath(currentDir, jsonMatch.groupValues[2]).removePrefix("public/")
-                    sb.append("const ").append(varName).append(" = await (await fetch('./").append(resolvedJson).append("')).json();")
+                    val relFromCurrent = makeRelativePath(currentDir, resolvedJson).let { if (it.startsWith(".")) it else "./$it" }
+                    sb.append("const ").append(varName).append(" = await (await fetch(new URL('").append(relFromCurrent).append("', import.meta.url).href)).json();")
                 }
                 else -> {
                     val replacedLine = fromSpecRegex.replace(line) { m ->
@@ -829,7 +1262,7 @@ object NativeProjectCompiler {
         for ((prefix, targetPrefix) in pathAliases) {
             if (spec.startsWith(prefix)) {
                 val aliased = targetPrefix + spec.removePrefix(prefix)
-                val resolvedRel = findActualProjectModuleRel(slotDir, aliased) ?: mapToCompiledJsRel(aliased)
+                val resolvedRel = findActualProjectModuleRel(slotDir, aliased) ?: mapToCompiledJsRel(aliased, slotDir)
                 val relFromCurrent = makeRelativePath(currentDir, resolvedRel)
                 return if (relFromCurrent.startsWith(".")) relFromCurrent else "./$relFromCurrent"
             }
@@ -841,7 +1274,7 @@ object NativeProjectCompiler {
             return if (relFromCurrent.startsWith(".")) relFromCurrent else "./$relFromCurrent"
         }
         if (spec.startsWith("/src/")) {
-            val targetRel = mapToCompiledJsRel(spec.trimStart('/'))
+            val targetRel = mapToCompiledJsRel(spec.trimStart('/'), slotDir)
             val resolvedRel = findActualProjectModuleRel(slotDir, spec.trimStart('/')) ?: targetRel
             val relFromCurrent = makeRelativePath(currentDir, resolvedRel)
             return if (relFromCurrent.startsWith(".")) relFromCurrent else "./$relFromCurrent"
@@ -855,22 +1288,22 @@ object NativeProjectCompiler {
 
     private fun findActualProjectModuleRel(slotDir: File, relNoSlash: String): String? {
         val clean = relNoSlash.trimStart('/')
-        val directExts = listOf("", ".ts", ".tsx", ".js", ".mjs", ".jsx")
+        val directExts = listOf("", ".js", ".mjs", ".ts", ".jsx", ".tsx")
         for (ext in directExts) {
             val candidate = "$clean$ext"
             if (File(slotDir, candidate).isFile) {
-                return mapToCompiledJsRel(candidate)
+                return mapToCompiledJsRel(candidate, slotDir)
             }
         }
-        val indexCandidates = listOf("index.ts", "index.tsx", "index.js", "index.mjs", "index.jsx")
+        val indexCandidates = listOf("index.js", "index.mjs", "index.ts", "index.jsx", "index.tsx")
         for (idxName in indexCandidates) {
             val candidate = "$clean/$idxName"
             if (File(slotDir, candidate).isFile) {
-                return mapToCompiledJsRel(candidate)
+                return mapToCompiledJsRel(candidate, slotDir)
             }
         }
         return if (clean.endsWith(".ts") || clean.endsWith(".tsx") || clean.endsWith(".jsx")) {
-            mapToCompiledJsRel(clean)
+            mapToCompiledJsRel(clean, slotDir)
         } else if (!clean.contains('.')) {
             "$clean.js"
         } else {
@@ -910,21 +1343,76 @@ object NativeProjectCompiler {
         return spec.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".mjs"
     }
 
-    private fun hasAllLocalVendorDeps(file: File, dir: File): Boolean {
-        if (!file.exists() || file.length() <= 64L) return false
+    private val vendorIoLock = Any()
+
+    private fun copyFileAtomic(src: File, dst: File, overwrite: Boolean = true) {
+        synchronized(vendorIoLock) {
+            if (!overwrite && dst.exists() && dst.length() > 0L) return
+            dst.parentFile?.mkdirs()
+            val tmp = File.createTempFile(".copy_", ".tmp", dst.parentFile)
+            try {
+                src.inputStream().use { input ->
+                    tmp.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                if (dst.exists()) {
+                    dst.delete()
+                }
+                if (!tmp.renameTo(dst)) {
+                    src.copyTo(dst, overwrite = true)
+                }
+            } finally {
+                if (tmp.exists()) tmp.delete()
+            }
+        }
+    }
+
+    private fun writeTextAtomic(dst: File, text: String) {
+        synchronized(vendorIoLock) {
+            dst.parentFile?.mkdirs()
+            val tmp = File.createTempFile(".write_", ".tmp", dst.parentFile)
+            try {
+                tmp.writeText(text, Charsets.UTF_8)
+                if (dst.exists()) {
+                    dst.delete()
+                }
+                if (!tmp.renameTo(dst)) {
+                    dst.writeText(text, Charsets.UTF_8)
+                }
+            } finally {
+                if (tmp.exists()) tmp.delete()
+            }
+        }
+    }
+
+    private fun collectTransitiveVendorDeps(
+        file: File,
+        dir: File,
+        visited: MutableSet<String> = linkedSetOf()
+    ): Boolean {
+        if (!file.exists() || file.length() <= 16L) return false
         return try {
             val content = file.readText(Charsets.UTF_8)
             val depRegex = Regex("""\b(?:from|import)\s*(?:\(\s*)?["'](\./|\.\./)([^"']+)["']""")
             for (m in depRegex.findAll(content)) {
                 val rel = m.groupValues[1] + m.groupValues[2]
                 if (!rel.startsWith("./dep_")) return false
-                val depFile = File(dir, rel.removePrefix("./"))
-                if (!depFile.exists() || depFile.length() <= 16L) return false
+                val depName = rel.removePrefix("./").substringBefore('?').substringBefore('#')
+                if (visited.add(depName)) {
+                    val depFile = File(dir, depName)
+                    if (!collectTransitiveVendorDeps(depFile, dir, visited)) return false
+                }
             }
             true
         } catch (_: Throwable) {
             false
         }
+    }
+
+    private fun hasAllLocalVendorDeps(file: File, dir: File): Boolean {
+        if (!file.exists() || file.length() <= 64L) return false
+        return collectTransitiveVendorDeps(file, dir)
     }
 
     private fun resolveAndBundleVendorSpec(
@@ -945,16 +1433,21 @@ object NativeProjectCompiler {
         val sharedKey = sanitizeVendorFileName("${pkgName}${verSegment}/${subPath}")
         val sharedFile = sharedVendorCacheDir?.let { File(it, sharedKey) }
 
-        if (sharedFile != null && hasAllLocalVendorDeps(sharedFile, sharedVendorCacheDir)) {
-            outFile.parentFile?.mkdirs()
-            sharedFile.copyTo(outFile, overwrite = true)
-            sharedVendorCacheDir.listFiles()?.forEach { f ->
-                if (f.isFile && f.name.startsWith("dep_")) {
-                    val destDep = File(vendorDir, f.name)
-                    if (!destDep.exists()) f.copyTo(destDep, overwrite = true)
+        if (sharedFile != null) {
+            val depsToCopy = linkedSetOf<String>()
+            val cacheValid = sharedFile.exists() && sharedFile.length() > 64L &&
+                collectTransitiveVendorDeps(sharedFile, sharedVendorCacheDir, depsToCopy)
+            if (cacheValid) {
+                copyFileAtomic(sharedFile, outFile, overwrite = true)
+                for (depName in depsToCopy) {
+                    val srcDep = File(sharedVendorCacheDir, depName)
+                    val destDep = File(vendorDir, depName)
+                    if (srcDep.exists()) {
+                        copyFileAtomic(srcDep, destDep, overwrite = false)
+                    }
                 }
+                return "vendor/$localFileName"
             }
-            return "vendor/$localFileName"
         }
 
         val normalizedSub = if (pkgName == "three" && subPath.startsWith("addons/")) {
@@ -981,8 +1474,7 @@ object NativeProjectCompiler {
             if (fetched && hasAllLocalVendorDeps(outFile, vendorDir)) {
                 if (sharedFile != null) {
                     try {
-                        sharedFile.parentFile?.mkdirs()
-                        outFile.copyTo(sharedFile, overwrite = true)
+                        copyFileAtomic(outFile, sharedFile, overwrite = true)
                     } catch (_: Throwable) {
                     }
                 }
@@ -1010,7 +1502,9 @@ object NativeProjectCompiler {
         pkgName: String
     ): Boolean {
         if (depth > 6) return false
-        val text = fetchTextWithRedirects(urlStr) ?: return false
+        val fetchedPair = fetchTextWithRedirects(urlStr) ?: return false
+        val effectiveBaseUrl = fetchedPair.first
+        val text = fetchedPair.second
         if (text.isBlank() || text.trimStart().startsWith("<!DOCTYPE html", ignoreCase = true)) {
             return false
         }
@@ -1021,13 +1515,13 @@ object NativeProjectCompiler {
             val q = m.groupValues[2]
             val refPath = m.groupValues[3]
             val resolvedSubUrl = try {
-                URL(URL(urlStr), refPath).toString()
+                URL(URL(effectiveBaseUrl), refPath).toString()
             } catch (_: Throwable) {
                 ""
             }
             val cleanNoQuery = refPath.substringBefore('?').substringBefore('#')
             val isMainThreeAlias = pkgName == "three" && (
-                (refPath.startsWith("/three@") && refPath.endsWith("/three.mjs")) ||
+                (refPath.contains("/three@") && cleanNoQuery.endsWith("/three.mjs")) ||
                     cleanNoQuery.endsWith("/three.module.js") ||
                     cleanNoQuery.endsWith("/three.module.min.js")
                 )
@@ -1041,11 +1535,11 @@ object NativeProjectCompiler {
                 if (!subOut.exists()) {
                     val sharedSub = sharedVendorCacheDir?.let { File(it, subFileName) }
                     if (sharedSub != null && sharedSub.exists() && sharedSub.length() > 16L && hasAllLocalVendorDeps(sharedSub, sharedVendorCacheDir)) {
-                        sharedSub.copyTo(subOut, overwrite = true)
+                        copyFileAtomic(sharedSub, subOut, overwrite = false)
                     } else {
                         val ok = downloadVendorRecursively(resolvedSubUrl, subOut, vendorDir, sharedVendorCacheDir, depth + 1, pkgName)
                         if (ok && sharedSub != null) {
-                            try { subOut.copyTo(sharedSub, overwrite = true) } catch (_: Throwable) {}
+                            try { copyFileAtomic(subOut, sharedSub, overwrite = false) } catch (_: Throwable) {}
                         }
                     }
                 }
@@ -1056,15 +1550,14 @@ object NativeProjectCompiler {
         }
 
         if (pkgName == "three") {
-            rewritten = rewritten.replace(Regex("""["']/npm/three@[^"']+/+esm["']"""), "\"three\"")
+            rewritten = rewritten.replace(Regex("""["']/npm/three@[^"']+/\+esm["']"""), "\"three\"")
         }
 
-        targetFile.parentFile?.mkdirs()
-        targetFile.writeText(rewritten, Charsets.UTF_8)
+        writeTextAtomic(targetFile, rewritten)
         return true
     }
 
-    private fun fetchTextWithRedirects(startUrl: String): String? {
+    private fun fetchTextWithRedirects(startUrl: String): Pair<String, String>? {
         var current = startUrl
         for (hop in 0..4) {
             var conn: HttpURLConnection? = null
@@ -1083,7 +1576,8 @@ object NativeProjectCompiler {
                     continue
                 }
                 if (code in 200..299) {
-                    return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    return current to body
                 }
                 return null
             } catch (_: Throwable) {
@@ -1269,7 +1763,7 @@ object NativeProjectCompiler {
         return tokens
     }
 
-    fun transpileTsToJs(source: String): String {
+    fun transpileTsToJs(source: String, isTsx: Boolean = false): String {
         val tokens = tokenize(source)
         val removed = BooleanArray(tokens.size)
         val ctorInjections = mutableMapOf<Int, MutableList<String>>()
@@ -1340,7 +1834,20 @@ object NativeProjectCompiler {
                     val n1 = nextSig(i)
                     if (n1 >= 0 && tokens[n1].kind == TokKind.IDENT) {
                         var k = n1
-                        while (k < tokens.size && !(tokens[k].kind == TokKind.PUNCT && tokens[k].text == "{")) k++
+                        var angle = 0
+                        while (k < tokens.size) {
+                            val txt = tokens[k].text
+                            if (tokens[k].kind == TokKind.PUNCT) {
+                                when (txt) {
+                                    "<" -> angle++
+                                    ">" -> angle = (angle - 1).coerceAtLeast(0)
+                                    ">>" -> angle = (angle - 2).coerceAtLeast(0)
+                                    ">>>" -> angle = (angle - 3).coerceAtLeast(0)
+                                    "{" -> if (angle == 0) break
+                                }
+                            }
+                            k++
+                        }
                         if (k < tokens.size) {
                             val endBrace = findMatchingBrace(k)
                             markRemoved(stmtStart, endBrace)
@@ -1357,6 +1864,17 @@ object NativeProjectCompiler {
                         val end = scanTypeStatementEnd(tokens, n2)
                         markRemoved(stmtStart, end)
                         i = end + 1
+                        continue
+                    }
+                    if (isExported && n1 >= 0 && tokens[n1].text == "*") {
+                        var k = n1
+                        while (k < tokens.size && tokens[k].kind != TokKind.STRING && tokens[k].text != ";") k++
+                        if (k < tokens.size && tokens[k].kind == TokKind.STRING) {
+                            val semi = nextSig(k)
+                            if (semi >= 0 && tokens[semi].text == ";") k = semi
+                        }
+                        markRemoved(stmtStart, k)
+                        i = k + 1
                         continue
                     }
                     if (isExported && n1 >= 0 && tokens[n1].text == "{") {
@@ -1501,8 +2019,9 @@ object NativeProjectCompiler {
         // Pass 2: Track scopes (including braceDepth at fn param entry!), strip generics, modifiers, `implements`, types, `!`
         val classBodyBraceStack = mutableListOf<Int>()
         braceDepth = 0
-        var ternaryDepth = 0
         var parenDepth = 0
+        var bracketDepth = 0
+        val ternaryStack = mutableListOf<Triple<Int, Int, Int>>()
         val fnParamBraceByParen = mutableMapOf<Int, Int>()
 
         i = 0
@@ -1524,9 +2043,14 @@ object NativeProjectCompiler {
                         }
                         braceDepth = (braceDepth - 1).coerceAtLeast(0)
                     }
+                    "[" -> bracketDepth++
+                    "]" -> bracketDepth = (bracketDepth - 1).coerceAtLeast(0)
                     "(" -> {
+                        val hasOuterTernary = ternaryStack.any {
+                            it.first == parenDepth && it.second == braceDepth && it.third == bracketDepth
+                        }
                         parenDepth++
-                        if (isFunctionParamParenOpen(tokens, i, ::prevSig, ::nextSig, ::findMatchingBrace)) {
+                        if (isFunctionParamParenOpen(tokens, i, hasOuterTernary, ::prevSig, ::nextSig, ::findMatchingBrace)) {
                             fnParamBraceByParen[parenDepth] = braceDepth
                         }
                     }
@@ -1534,11 +2058,26 @@ object NativeProjectCompiler {
                         val wasFnParen = fnParamBraceByParen.remove(parenDepth) != null
                         parenDepth = (parenDepth - 1).coerceAtLeast(0)
                         if (wasFnParen) {
+                            var hadReturnType = false
                             val n1 = nextSig(i)
                             if (n1 >= 0 && tokens[n1].text == ":") {
                                 val typeEnd = scanReturnTypeEnd(tokens, n1, ::findMatchingBrace)
                                 if (typeEnd > n1) {
                                     markRemoved(n1, typeEnd)
+                                    hadReturnType = true
+                                }
+                            }
+                            val afterRet = nextSig(i)
+                            val inClassDecl = classBodyBraceStack.isNotEmpty() && classBodyBraceStack.last() == braceDepth && parenDepth == 0
+                            if (afterRet >= 0 && tokens[afterRet].text == ";") {
+                                val openP = findMatchingBraceRev(tokens, i, "(", ")")
+                                val isFnDecl = openP > 0 && hasPrecedingKeywordOnStmt(tokens, openP, setOf("function"))
+                                val isCtorOrMethodOverload = inClassDecl && (hadReturnType || hasPrecedingKeywordOnStmt(tokens, openP, setOf("constructor")))
+                                if (isFnDecl || isCtorOrMethodOverload) {
+                                    val declStart = findStatementStart(tokens, openP, ::prevSig)
+                                    markRemoved(declStart, afterRet)
+                                    i = afterRet + 1
+                                    continue
                                 }
                             }
                         }
@@ -1552,12 +2091,14 @@ object NativeProjectCompiler {
                         } else if (inClassField && n1 >= 0 && tokens[n1].text in setOf(":", ";", "=")) {
                             removed[i] = true
                         } else {
-                            ternaryDepth++
+                            ternaryStack.add(Triple(parenDepth, braceDepth, bracketDepth))
                         }
                     }
                     ":" -> {
-                        if (ternaryDepth > 0) {
-                            ternaryDepth--
+                        val curScope = Triple(parenDepth, braceDepth, bracketDepth)
+                        val matchesTernary = ternaryStack.isNotEmpty() && ternaryStack.last() == curScope
+                        if (matchesTernary) {
+                            ternaryStack.removeAt(ternaryStack.lastIndex)
                         } else {
                             val inFnParams = fnParamBraceByParen[parenDepth] == braceDepth
                             val inClassField = classBodyBraceStack.isNotEmpty() && classBodyBraceStack.last() == braceDepth && parenDepth == 0
@@ -1581,14 +2122,14 @@ object NativeProjectCompiler {
                             (tokens[p].kind == TokKind.IDENT && tokens[p].text !in REGEX_PREFIX_KEYWORDS) ||
                                 tokens[p].text in setOf(")", "]", "this", "super")
                             )
-                        val nextIsPostfix = n >= 0 && tokens[n].text in setOf(".", "?.", "[", "(", ",", ";", ")", "]", ":", "?", "+", "-", "*", "/", "=", "==", "===", "!=", "!==", "&&", "||", "??") ||
+                        val nextIsPostfix = n >= 0 && tokens[n].text in setOf(".", "?.", "[", "(", ",", ";", ")", "]", ":", "?", "+", "-", "*", "/", ">", "<", ">=", "<=", "=", "==", "===", "!=", "!==", "&&", "||", "??") ||
                             (n >= 0 && hasNewlineBetween(i, n))
                         if (prevIsExprEnd && nextIsPostfix && (n < 0 || tokens[n].text != "=")) {
                             removed[i] = true
                         }
                     }
                     "<" -> {
-                        if (looksLikeGenericTypeArgs(tokens, i, ::prevSig, ::nextSig)) {
+                        if (looksLikeGenericTypeArgs(tokens, i, isTsx, ::prevSig, ::nextSig, ::findMatchingBrace)) {
                             val endGt = findMatchingAngle(tokens, i)
                             if (endGt > i) {
                                 markRemoved(i, endGt)
@@ -1711,11 +2252,26 @@ object NativeProjectCompiler {
                     !isPropertyAccessOrKey(tokens, p, n) &&
                     p >= 0 && tokens[p].text !in setOf("*", ",", "{", "(", "import", "export")
                 ) {
-                    val typeEnd = scanAsTypeEnd(tokens, i, ::findMatchingBrace)
-                    if (typeEnd >= i) {
-                        markRemoved(i, typeEnd)
-                        i = typeEnd + 1
-                        continue
+                    val prevIsValueEnd = (
+                        (tokens[p].kind == TokKind.IDENT && tokens[p].text !in setOf(
+                            "const", "let", "var", "return", "throw", "typeof", "void", "delete",
+                            "in", "of", "instanceof", "else", "case", "do", "new", "await", "yield",
+                            "import", "export", "function", "class", "if", "while", "for", "switch"
+                        )) ||
+                            tokens[p].kind in setOf(TokKind.NUMBER, TokKind.STRING, TokKind.TEMPLATE) ||
+                            tokens[p].text in setOf(")", "]", "}", "this", "super", "true", "false", "null")
+                        )
+                    val nextCanStartType = n >= 0 && (
+                        tokens[n].kind in setOf(TokKind.IDENT, TokKind.STRING, TokKind.NUMBER) ||
+                            tokens[n].text in setOf("{", "[", "(", "const")
+                        )
+                    if (prevIsValueEnd && nextCanStartType) {
+                        val typeEnd = scanAsTypeEnd(tokens, i, ::findMatchingBrace)
+                        if (typeEnd >= i) {
+                            markRemoved(i, typeEnd)
+                            i = typeEnd + 1
+                            continue
+                        }
                     }
                 }
             }
@@ -1725,7 +2281,12 @@ object NativeProjectCompiler {
         val sb = StringBuilder(source.length)
         for (idx in tokens.indices) {
             if (!removed[idx]) {
-                sb.append(tokens[idx].text)
+                val txt = tokens[idx].text
+                if (tokens[idx].kind == TokKind.TEMPLATE && txt.contains("\${")) {
+                    sb.append(transpileTemplateInterpolations(txt, isTsx))
+                } else {
+                    sb.append(txt)
+                }
                 val injects = ctorInjections[idx]
                 if (!injects.isNullOrEmpty()) {
                     val endScan = (idx + 45).coerceAtMost(tokens.size)
@@ -1743,14 +2304,48 @@ object NativeProjectCompiler {
 
         if (ctorInjections.isNotEmpty()) {
             ctorInjections.values.flatten().distinct().takeIf { it.isNotEmpty() }?.let { propNames ->
-                val ctorRegex = Regex("""(constructor\s*\([^)]*\)\s*\{[\s\S]{0,400}?super\s*\([^;]*\)\s*;?)""")
-                result = ctorRegex.replace(result) { m ->
-                    val alreadyHas = propNames.all { m.value.contains("this.$it =") }
-                    if (alreadyHas) m.value
-                    else {
-                        val sep = if (m.value.trimEnd().endsWith(";")) " " else "; "
-                        "${m.value}$sep${propNames.joinToString(" ") { "this.$it = $it;" }}"
+                val injCode = propNames.joinToString(" ") { "this.$it = $it;" }
+                val ctorHead = Regex("""constructor\s*\([^)]*\)\s*\{""")
+                val insertions = mutableListOf<Pair<Int, String>>()
+                for (m in ctorHead.findAll(result)) {
+                    val afterOpenIdx = m.range.last + 1
+                    val scanLimit = (afterOpenIdx + 450).coerceAtMost(result.length)
+                    val slice = result.substring(afterOpenIdx, scanLimit)
+                    val superMatch = Regex("""\bsuper\s*\(""").find(slice) ?: continue
+                    var depth = 1
+                    var pos = superMatch.range.last + 1
+                    while (pos < slice.length && depth > 0) {
+                        when (slice[pos]) {
+                            '(' -> depth++
+                            ')' -> depth--
+                            '\'', '"', '`' -> {
+                                val q = slice[pos++]
+                                while (pos < slice.length && slice[pos] != q) {
+                                    if (slice[pos] == '\\') pos++
+                                    pos++
+                                }
+                            }
+                        }
+                        pos++
                     }
+                    if (depth == 0) {
+                        var endSuper = afterOpenIdx + pos
+                        while (endSuper < result.length && result[endSuper] == ' ') endSuper++
+                        val hasSemi = endSuper < result.length && result[endSuper] == ';'
+                        if (hasSemi) endSuper++
+                        val alreadyHas = propNames.all { slice.contains("this.$it =") }
+                        if (!alreadyHas) {
+                            val sep = if (hasSemi) " " else "; "
+                            insertions.add(endSuper to "$sep$injCode")
+                        }
+                    }
+                }
+                if (insertions.isNotEmpty()) {
+                    val outSb = StringBuilder(result)
+                    for ((offset, codeToInsert) in insertions.sortedByDescending { it.first }) {
+                        outSb.insert(offset, codeToInsert)
+                    }
+                    result = outSb.toString()
                 }
             }
         }
@@ -1843,7 +2438,7 @@ object NativeProjectCompiler {
     private fun isClassHeaderBeforeBrace(tokens: List<Tok>, braceIdx: Int): Boolean {
         var k = braceIdx - 1
         var paren = 0
-        while (k >= 0 && k > braceIdx - 40) {
+        while (k >= 0 && k > braceIdx - 120) {
             val txt = tokens[k].text
             if (txt == ")") paren++
             else if (txt == "(") {
@@ -1859,25 +2454,158 @@ object NativeProjectCompiler {
         return false
     }
 
+    private fun transpileTemplateInterpolations(tpl: String, isTsx: Boolean): String {
+        if (tpl.length < 2 || !tpl.contains("\${")) return tpl
+        val sb = StringBuilder(tpl.length)
+        var k = 0
+        val n = tpl.length
+        while (k < n) {
+            val ch = tpl[k]
+            if (ch == '\\' && k + 1 < n) {
+                sb.append(tpl, k, k + 2)
+                k += 2
+                continue
+            }
+            if (ch == '$' && k + 1 < n && tpl[k + 1] == '{' && k > 0 && k < n - 1) {
+                val exprStart = k + 2
+                var p = exprStart
+                var braceDepth = 1
+                while (p < n && braceDepth > 0) {
+                    val c = tpl[p]
+                    when {
+                        c == '\\' && p + 1 < n -> p += 2
+                        c == '\'' || c == '"' -> {
+                            p++
+                            while (p < n) {
+                                if (tpl[p] == '\\') p += 2
+                                else if (tpl[p] == c) { p++; break }
+                                else p++
+                            }
+                        }
+                        c == '`' -> {
+                            p++
+                            var innerBrace = 0
+                            while (p < n) {
+                                val ic = tpl[p]
+                                if (ic == '\\') p += 2
+                                else if (ic == '$' && p + 1 < n && tpl[p + 1] == '{') { innerBrace++; p += 2 }
+                                else if (innerBrace > 0) {
+                                    if (ic == '{') innerBrace++
+                                    else if (ic == '}') innerBrace--
+                                    p++
+                                } else if (ic == '`') { p++; break }
+                                else p++
+                            }
+                        }
+                        c == '/' && p + 1 < n && tpl[p + 1] == '/' -> {
+                            p = tpl.indexOf('\n', p + 2).let { if (it < 0) n else it + 1 }
+                        }
+                        c == '/' && p + 1 < n && tpl[p + 1] == '*' -> {
+                            p = tpl.indexOf("*/", p + 2).let { if (it < 0) n else it + 2 }
+                        }
+                        c == '{' -> { braceDepth++; p++ }
+                        c == '}' -> { braceDepth--; if (braceDepth > 0) p++ }
+                        else -> p++
+                    }
+                }
+                if (braceDepth == 0 && p < n && tpl[p] == '}') {
+                    val exprRaw = tpl.substring(exprStart, p)
+                    val compiledExpr = transpileTsToJs(exprRaw, isTsx)
+                    sb.append("\${").append(compiledExpr).append('}')
+                    k = p + 1
+                    continue
+                }
+            }
+            sb.append(ch)
+            k++
+        }
+        return sb.toString()
+    }
+
     private fun isFunctionParamParenOpen(
         tokens: List<Tok>,
         openIdx: Int,
+        hasOuterTernary: Boolean,
         prevSig: (Int) -> Int,
         nextSig: (Int) -> Int,
         findMatch: (Int, String, String) -> Int
     ): Boolean {
         val p = prevSig(openIdx)
-        if (p >= 0 && tokens[p].kind == TokKind.IDENT && tokens[p].text in setOf("if", "for", "while", "switch", "catch", "with")) {
+        if (p >= 0 && tokens[p].kind == TokKind.IDENT && tokens[p].text in setOf("if", "for", "while", "switch", "catch", "with", "case", "return", "throw", "typeof", "void", "delete", "in", "of", "instanceof", "else", "new", "await", "yield")) {
             return false
         }
         val closeIdx = findMatch(openIdx, "(", ")")
         val afterClose = nextSig(closeIdx)
-        if (afterClose >= 0 && tokens[afterClose].text in setOf("=>", ":")) return true
-        if (afterClose >= 0 && tokens[afterClose].text == "{") {
+        if (afterClose < 0) return false
+        val afterTxt = tokens[afterClose].text
+        if (afterTxt == "=>") return true
+        if (afterTxt == ":") {
+            if (p >= 0 && tokens[p].text == "?") return false
+            val pp = if (p >= 0) prevSig(p) else -1
+            if (pp >= 0 && tokens[pp].text in setOf(".", "?.")) return false
+            val typeEnd = scanReturnTypeEnd(tokens, afterClose, findMatch)
+            val afterType = nextSig(typeEnd)
+            val afterTypeTxt = if (afterType >= 0) tokens[afterType].text else ""
+            if (hasOuterTernary) {
+                return afterTypeTxt == "=>" || (afterTypeTxt == "{" && hasPrecedingKeywordOnStmt(tokens, openIdx, setOf("function")))
+            }
+            return afterTypeTxt in setOf("{", "=>", ";")
+        }
+        if (afterTxt == "{") {
             if (p >= 0 && tokens[p].kind == TokKind.IDENT) return true
             if (p >= 0 && tokens[p].text in setOf("function", ">", "*")) return true
         }
+        if (afterTxt == ";") {
+            if (p >= 0 && (tokens[p].text == "function" || tokens[p].text == "constructor" || (p > 0 && tokens[p].kind == TokKind.IDENT))) {
+                return hasPrecedingKeywordOnStmt(tokens, openIdx, setOf("function"))
+            }
+        }
         return false
+    }
+
+    private fun findMatchingBraceRev(tokens: List<Tok>, closeIdx: Int, openCh: String, closeCh: String): Int {
+        var depth = 0
+        var k = closeIdx
+        while (k >= 0) {
+            if (tokens[k].kind == TokKind.PUNCT) {
+                if (tokens[k].text == closeCh) depth++
+                else if (tokens[k].text == openCh) {
+                    depth--
+                    if (depth == 0) return k
+                }
+            }
+            k--
+        }
+        return 0
+    }
+
+    private fun hasPrecedingKeywordOnStmt(tokens: List<Tok>, idx: Int, keywords: Set<String>): Boolean {
+        var k = idx - 1
+        while (k >= 0 && k > idx - 24) {
+            val t = tokens[k]
+            if (t.kind == TokKind.PUNCT && t.text in setOf(";", "{", "}", ")", "=")) return false
+            if (t.kind == TokKind.IDENT && t.text in keywords) return true
+            k--
+        }
+        return false
+    }
+
+    private fun findStatementStart(tokens: List<Tok>, openParenIdx: Int, prevSig: (Int) -> Int): Int {
+        var k = prevSig(openParenIdx)
+        var start = openParenIdx
+        while (k >= 0 && k > openParenIdx - 24) {
+            val t = tokens[k]
+            if (t.kind == TokKind.PUNCT && t.text in setOf(";", "{", "}")) break
+            if (t.kind == TokKind.IDENT && t.text in setOf("export", "default", "async", "function", "public", "private", "protected", "static", "abstract", "override")) {
+                start = k
+            } else if (t.kind == TokKind.IDENT && start == openParenIdx) {
+                start = k
+            } else if (t.kind != TokKind.PUNCT || t.text !in setOf("<", ">", ",")) {
+                break
+            }
+            k = prevSig(k)
+        }
+        return start
     }
 
     private fun scanAnnotationEnd(tokens: List<Tok>, colonIdx: Int, stopAtNewline: Boolean): Int {
@@ -1904,11 +2632,14 @@ object NativeProjectCompiler {
                     ">>>" -> angle = (angle - 3).coerceAtLeast(0)
                     ",", ";", "=" -> if (depth == 0 && angle == 0) return lastValid
                 }
-            } else if (stopAtNewline && t.kind == TokKind.WS && t.text.contains('\n') && depth == 0 && angle == 0) {
-                var n = k + 1
-                while (n < tokens.size && tokens[n].kind in setOf(TokKind.WS, TokKind.COMMENT)) n++
-                if (n >= tokens.size || tokens[n].text !in setOf("|", "&", "=>")) {
-                    return lastValid
+            } else if (stopAtNewline && t.kind == TokKind.WS && t.text.contains('\n') && depth == 0 && angle == 0 && lastValid > colonIdx) {
+                val lastTxt = tokens[lastValid].text
+                if (lastTxt !in setOf("|", "&", "=>")) {
+                    var n = k + 1
+                    while (n < tokens.size && tokens[n].kind in setOf(TokKind.WS, TokKind.COMMENT)) n++
+                    if (n >= tokens.size || tokens[n].text !in setOf("|", "&", "=>")) {
+                        return lastValid
+                    }
                 }
             }
             if (t.kind != TokKind.WS && t.kind != TokKind.COMMENT) lastValid = k
@@ -2010,14 +2741,16 @@ object NativeProjectCompiler {
     private fun looksLikeGenericTypeArgs(
         tokens: List<Tok>,
         ltIdx: Int,
+        isTsx: Boolean,
         prevSig: (Int) -> Int,
-        nextSig: (Int) -> Int
+        nextSig: (Int) -> Int,
+        findMatch: (Int, String, String) -> Int
     ): Boolean {
         val p = prevSig(ltIdx)
-        if (p < 0) return false
-        val prevTok = tokens[p]
-        if (prevTok.kind != TokKind.IDENT && prevTok.text !in setOf(")")) return false
-        if (prevTok.text in REGEX_PREFIX_KEYWORDS && prevTok.text !in setOf("new")) return false
+        val isArrowGenericPos = !isTsx && (p < 0 || tokens[p].text in setOf("=", "(", ",", ":", "return", "export", "default", "async", ";", "{", "}"))
+        val isNamedGenericPos = p >= 0 && (tokens[p].kind == TokKind.IDENT || tokens[p].text == ")") &&
+            (tokens[p].text !in REGEX_PREFIX_KEYWORDS || tokens[p].text in setOf("new", "return", "export", "default", "async"))
+        if (!isArrowGenericPos && !isNamedGenericPos) return false
 
         val endGt = findMatchingAngle(tokens, ltIdx)
         if (endGt <= ltIdx) return false
@@ -2030,6 +2763,11 @@ object NativeProjectCompiler {
         val afterGt = nextSig(endGt)
         if (afterGt < 0) return false
         val afterTxt = tokens[afterGt].text
+        if (isArrowGenericPos && afterTxt == "(") {
+            val closeP = findMatch(afterGt, "(", ")")
+            val afterP = nextSig(closeP)
+            return afterP >= 0 && tokens[afterP].text in setOf(":", "=>")
+        }
         return afterTxt in setOf("(", "{", "=>", "extends", "implements", ".")
     }
 
