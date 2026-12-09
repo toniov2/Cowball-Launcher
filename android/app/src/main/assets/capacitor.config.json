@@ -1,0 +1,24 @@
+{
+	"appId": "com.cowball.gamehub",
+	"appName": "Cowball 27",
+	"webDir": "www",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https",
+		"allowNavigation": [
+			"toniov2.github.io",
+			"*.github.io",
+			"api.github.com",
+			"generativelanguage.googleapis.com",
+			"api.openai.com",
+			"openrouter.ai",
+			"appassets.androidplatform.net"
+		]
+	},
+	"android": {
+		"backgroundColor": "#071710",
+		"allowMixedContent": true,
+		"captureInput": true,
+		"webContentsDebuggingEnabled": true
+	}
+}

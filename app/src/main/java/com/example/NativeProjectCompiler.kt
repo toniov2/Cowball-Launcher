@@ -104,8 +104,8 @@ object NativeProjectCompiler {
         val prevManifest = readManifest(slotDir)
         val canUseIncremental = prevManifest != null &&
             prevManifest.optInt("compilerVersion", 0) == COMPILER_VERSION
-        val prevModulesObj = if (canUseIncremental) prevManifest.optJSONObject("modules") else null
-        val prevAssetsObj = if (canUseIncremental) prevManifest.optJSONObject("assets") else null
+        val prevModulesObj = if (canUseIncremental) prevManifest?.optJSONObject("modules") else null
+        val prevAssetsObj = if (canUseIncremental) prevManifest?.optJSONObject("assets") else null
 
         val rootPath = slotDir.canonicalPath
         val compiledCanonical = compiledRoot.canonicalPath
